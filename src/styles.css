@@ -1,85 +1,105 @@
 @import "tailwindcss";
 @import "./styles/bps-tokens.css";
-@import "@fontsource/ibm-plex-sans/latin-400.css";
-@import "@fontsource/ibm-plex-sans/latin-500.css";
-@import "@fontsource/ibm-plex-sans/latin-600.css";
-@import "@fontsource-variable/fraunces";
+@import "@fontsource-variable/archivo/standard.css";
 
-/* Same palette as Menara and Kinara (menara/src/app/globals.css). After the import, so these values win. */
+/* A staff ID card in the colors of the BPS logo. After the import, so these values win. */
 :root {
-  --font-sans: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
-  --font-display: "Fraunces Variable", Georgia, "Times New Roman", serif;
-  --navy-50:  210 47% 97%;
-  --navy-100: 210 38% 90%;
-  --navy-200: 210 36% 81%;
-  --navy-300: 210 28% 72%;
-  --navy-400: 210 22% 60%;
-  --navy-500: 210 22% 49%;
-  --navy-600: 211 28% 39%;
-  --navy-700: 211 32% 30%;
-  --navy-800: 211 58% 24%;
-  --navy-900: 212 63% 17%;
-  --navy-950: 213 64% 11%;
-  --amber-50:  48 100% 96%;
-  --amber-100: 48 96% 89%;
-  --amber-200: 48 97% 77%;
-  --amber-300: 46 97% 65%;
-  --amber-400: 43 96% 56%;
-  --amber-500: 38 92% 50%;
-  --amber-600: 32 95% 44%;
-  --amber-700: 26 90% 37%;
-  --amber-800: 23 83% 31%;
-  --amber-900: 22 78% 26%;
-  --warm-50-hsl:  30 33% 97%;
-  --warm-100-hsl: 30 29% 94%;
-  --warm-200-hsl: 30 20% 88%;
-  --warm-50:  hsl(var(--warm-50-hsl));
-  --warm-100: hsl(var(--warm-100-hsl));
-  --warm-200: hsl(var(--warm-200-hsl));
-  --background:           30 33% 97%;
-  --foreground:           210 50% 10%;
+  --font-sans: "Archivo Variable", system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-sans);
+  --background:           192 17% 94%;
+  --foreground:           213 68% 15%;
   --card:                 0 0% 100%;
-  --card-foreground:      210 50% 10%;
-  --popover:              0 0% 100%;
-  --popover-foreground:   210 50% 10%;
-  --primary:              211 58% 24%;
-  --primary-foreground:   210 40% 98%;
-  --secondary:            30 20% 93%;
-  --secondary-foreground: 211 58% 24%;
-  --muted:                30 20% 93%;
-  --muted-foreground:     210 15% 45%;
-  --accent:               38 92% 50%;
-  --accent-foreground:    211 58% 10%;
-  --destructive:          0 84% 60%;
-  --destructive-foreground: 210 40% 98%;
-  --border:               30 20% 88%;
-  --input:                30 20% 88%;
-  --ring:                 211 58% 24%;
-  --radius:               0.5rem;
-  --surface-canvas:  30 33% 97%;
+  --card-foreground:      213 68% 15%;
+  --primary:              201 100% 31%;
+  --primary-foreground:   0 0% 100%;
+  --muted:                204 18% 92%;
+  --muted-foreground:     213 27% 33%;
+  --destructive:          9 70% 38%;
+  --destructive-foreground: 0 0% 100%;
+  --border:               208 18% 86%;
+  --input:                209 16% 53%;
+  --ring:                 213 68% 15%;
+  --surface-canvas:  192 17% 94%;
   --surface-raised:  0 0% 100%;
-  --surface-sunken:  30 29% 94%;
-  --surface-inverse: 210 54% 10%;
-  --content-primary:   210 50% 10%;
-  --content-secondary: 210 15% 45%;
-  --content-tertiary:  210 15% 55%;
-  --border-subtle:  30 20% 88%;
-  --border-default: 30 20% 88%;
-  --border-strong:  210 15% 75%;
-  --border-brand:   211 58% 24%;
-  --border-focus:   211 58% 24%;
-  --brand-primary:    211 58% 24%;
+  --surface-sunken:  192 17% 94%;
+  --content-primary:   213 68% 15%;
+  --content-secondary: 213 27% 33%;
+  --content-tertiary:  213 20% 42%;
+  --content-brand:     201 100% 31%;
+  --border-subtle:  208 18% 86%;
+  --border-default: 207 19% 77%;
+  --border-strong:  209 16% 53%;
+  --brand-primary:    201 100% 31%;
   --brand-primary-fg: 0 0% 100%;
-  --brand-accent:     38 92% 50%;
-  --brand-accent-fg:  211 58% 10%;
 }
 
 body {
   background-color: hsl(var(--background));
   color: hsl(var(--foreground));
   font-family: var(--font-sans);
+  word-spacing: 0.04em; /* Archivo sets a space after a k very narrow */
 }
 
-.font-display {
-  font-family: var(--font-display);
+/* Narrow and heavy, like the print on a card. */
+@utility head {
+  margin-block: 0;
+  font-weight: 700;
+  font-stretch: 84%;
+  letter-spacing: -0.04em;
+  word-spacing: 0.06em;
+  line-height: 1;
+  text-wrap: balance;
+}
+
+/* Morning light on an office wall. The shadows of what hangs there end at its edge. */
+@utility wall {
+  isolation: isolate;
+  overflow: clip;
+  background: #dbe6e6 url("./assets/wall.webp") center top / cover;
+}
+
+/* Many cards on the same wall. The words go left of them, and above the button on a phone. */
+@utility hero {
+  background: #d3dfe0 url("./assets/hero-phone.webp") center top / cover;
+
+  @media (width >= 64rem) {
+    background: #d3dfe0 url("./assets/hero.webp") center / cover;
+  }
+}
+
+/* The card is drawn here and not in a picture, so it grows with its text. The light comes from the upper left:
+   the card and its lanyard throw the same shadow, equally far. */
+@utility id-card {
+  --size: 0.72;
+  @media (width >= 40rem) {
+    --size: var(--card-size, 1);
+  }
+  position: relative;
+  border-radius: calc(26px * var(--size) + 4px);
+  background: #f3f6f6;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.7),
+    0 2px 3px rgb(66 97 122 / 0.35),
+    calc(156px * var(--size)) calc(186px * var(--size)) 5px rgb(66 97 122 / 0.5);
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    left: calc(50% - 130px * var(--size));
+    top: calc(-508px * var(--size));
+    width: calc(260px * var(--size));
+    height: calc(520px * var(--size));
+    pointer-events: none;
+  }
+  &::before {
+    z-index: -1;
+    translate: calc(156px * var(--size)) calc(186px * var(--size));
+    background: rgb(66 97 122 / 0.5);
+    mask: url("./assets/lanyard.webp") center / 100% 100%;
+    filter: blur(2px);
+  }
+  &::after {
+    background: url("./assets/lanyard.webp") center / 100% 100%;
+  }
 }

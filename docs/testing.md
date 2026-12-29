@@ -3,7 +3,7 @@
 | Command | What it does |
 |---|---|
 | `bun run check` | Lint, types and the unit tests |
-| `bun run test:unit` | Settings, phone numbers, masked emails, the schema and the coverage gate; no database or network |
+| `bun run test:unit` | Settings, phone numbers, masked emails, the schema, the parts of the pages and the coverage gate; no database or network |
 | `bun run test:integration` | Login, sync and admin tests, with the server's own code in the test process and a real PostgreSQL |
 | `bun run test` | Both of these |
 | `bun run test:coverage` | `bun run test`, then the coverage thresholds below. CI runs this one |
@@ -16,7 +16,7 @@ Google, Menara and New Reminder are pretend servers in `tests/harness.ts` and `t
 small apps there use the same login libraries as our real apps. All people are fictional, and no test can
 send a real WhatsApp message.
 
-`SCREENSHOTS=<folder> bun run test:built` keeps pictures of the pages. The first time, install the browser
+`SCREENSHOTS=<folder> bun run test:built` keeps pictures of the pages, on a phone and on a laptop. The first time, install the browser
 with `bunx playwright install chromium`.
 
 Run the built tests for every change to addresses, headers, the build or TanStack Start: only the built server
@@ -34,8 +34,8 @@ the app and nothing else.
 
 | Role | Account in the tests | May |
 |---|---|---|
-| Admin | `google-ani` in the page tests, `ani` in the admin tests | Open `/admin`, reset links, add and remove other admins |
-| Pegawai, linked | `google-budi` in the page tests, `budi` in the admin tests | Log in to the apps; `/admin` is refused |
+| Admin | `google-ani` in the page tests, `ani` in the admin tests | Open `/admin` and `/kejadian`, reset links, add and remove other admins |
+| Pegawai, linked | `google-budi` in the page tests, `budi` in the admin tests | Log in to the apps; `/admin` and `/kejadian` are refused |
 | Not linked | `belum` | Only the NIP page; gets no code or token for an app |
 
 There are no passwords: every login goes through the pretend Google.
@@ -54,12 +54,12 @@ There are no passwords: every login goes through the pretend Google.
 ## Coverage
 
 `scripts/coverage-gate.ts` counts every file in `src/`, also those no test loads, except generated files and the design
-system copies. The pages and the start of the server count as 0%: they are tested in the built server, where Bun
+system copies. The routes and the start of the server count as 0%: they are tested in the built server, where Bun
 cannot measure them. The server logic itself is close to 100%.
 
 | Metric | Baseline | Threshold | Measured on | Follow-up |
 |---|---|---|---|---|
-| lines | 43.2% | 43 | 29 December 2026 | [Reach 80%](https://github.com/bpsprovkaltara/accounts/issues/7) |
-| functions | 42.0% | 41 | 29 December 2026 | [Reach 80%](https://github.com/bpsprovkaltara/accounts/issues/7) |
+| lines | 59.8% | 59 | 29 December 2026 | [Reach 80%](https://github.com/bpsprovkaltara/accounts/issues/7) |
+| functions | 50.2% | 50 | 29 December 2026 | [Reach 80%](https://github.com/bpsprovkaltara/accounts/issues/7) |
 
 Thresholds only go up.

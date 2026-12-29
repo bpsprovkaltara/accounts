@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { bigButton, bigInput, bigLabel } from './look'
+import { Panel } from './panel'
 import { post } from './post'
 import { useReady } from './use-ready'
 import { Alert, AlertDescription } from '@/ui/alert'
@@ -29,10 +31,11 @@ export function Continue() {
     started.current = true
     void goOn().then((text) => text && setMessage(text))
   }, [])
-  return <p role="status" className="text-body-sm text-content-secondary">{message || 'Membuka aplikasi…'}</p>
+  return <p role="status">{message || 'Membuka aplikasi…'}</p>
 }
 
-export function NipForm() {
+/** The card with both questions: first the NIP, then the code. `children` go under them. */
+export function NipForm({ children }: { children: React.ReactNode }) {
   const [step, setStep] = useState<'nip' | 'kode' | 'selesai'>('nip')
   const [nip, setNip] = useState('')
   const [error, setError] = useState('')
@@ -77,46 +80,57 @@ export function NipForm() {
   }
 
   if (step === 'selesai')
-    return <p role="status" className="text-body-sm text-content-secondary">{error || 'Berhasil terhubung. Membuka aplikasi…'}</p>
+    return (
+      <Panel title="Akun terhubung">
+        <p role="status">{error || 'Berhasil terhubung. Membuka aplikasi…'}</p>
+        {children}
+      </Panel>
+    )
 
   if (step === 'nip')
     return (
-      <form onSubmit={sendNip} className="space-y-4" noValidate>
-        <p className="text-body-sm text-content-secondary">
-          Cukup sekali saja. Kami mengirim kode ke nomor WhatsApp Anda yang terdaftar di Kepegawaian.
+      <Panel title="Hubungkan dengan data pegawai">
+        <form onSubmit={sendNip} className="space-y-4" noValidate>
+          <p>
+            Cukup sekali saja. Kami mengirim kode ke nomor WhatsApp Anda yang terdaftar di Kepegawaian.
+          </p>
+          <div className="space-y-2">
+            <Label htmlFor="nip" className={bigLabel}>NIP (18 angka)</Label>
+            <Input
+              id="nip" name="nip" key="nip" inputMode="numeric" autoComplete="off" className={bigInput} defaultValue={nip} autoFocus
+              aria-invalid={!!error} aria-describedby={error ? 'pesan' : undefined}
+            />
+          </div>
+          {error && <Alert id="pesan" variant="danger"><AlertDescription className="text-content-primary">{error}</AlertDescription></Alert>}
+          <Button type="submit" className={bigButton} loading={busy} disabled={!ready}>Kirim kode</Button>
+        </form>
+        {children}
+      </Panel>
+    )
+
+  return (
+    <Panel title="Masukkan kode">
+      <form onSubmit={sendCode} className="space-y-4" noValidate>
+        <p role="status">
+          Jika NIP <span className="tabular-nums text-content-primary">{nip}</span> terdaftar dan belum terhubung, kode sudah
+          dikirim lewat WhatsApp. Berlaku 5 menit.
         </p>
-        <div className="space-y-1.5">
-          <Label htmlFor="nip">NIP (18 angka)</Label>
+        <div className="space-y-2">
+          <Label htmlFor="kode" className={bigLabel}>Kode dari WhatsApp (6 angka)</Label>
           <Input
-            id="nip" name="nip" key="nip" inputMode="numeric" autoComplete="off" className="h-11 tabular-nums" defaultValue={nip} autoFocus
+            id="kode" name="kode" key="kode" inputMode="numeric" autoComplete="one-time-code" maxLength={7} autoFocus
+            className={`${bigInput} tracking-[0.3em]`}
             aria-invalid={!!error} aria-describedby={error ? 'pesan' : undefined}
           />
         </div>
         {error && <Alert id="pesan" variant="danger"><AlertDescription className="text-content-primary">{error}</AlertDescription></Alert>}
-        <Button type="submit" size="lg" className="w-full" loading={busy} disabled={!ready}>Kirim kode</Button>
+        <Button type="submit" className={bigButton} loading={busy}>Hubungkan</Button>
+        <p>
+          Kode tidak datang? Periksa NIP Anda. Jika nomor Anda sudah berganti, hubungi tim Kepegawaian.
+        </p>
+        <Button variant="link" className="h-9 px-0 text-base text-content-primary underline" onClick={() => { setStep('nip'); setError('') }}>Ubah NIP atau minta kode baru</Button>
       </form>
-    )
-
-  return (
-    <form onSubmit={sendCode} className="space-y-4" noValidate>
-      <p role="status" className="text-body-sm text-content-secondary">
-        Jika NIP <span className="tabular-nums text-content-primary">{nip}</span> terdaftar dan belum terhubung, kode sudah
-        dikirim lewat WhatsApp. Berlaku 5 menit.
-      </p>
-      <div className="space-y-1.5">
-        <Label htmlFor="kode">Kode dari WhatsApp (6 angka)</Label>
-        <Input
-          id="kode" name="kode" key="kode" inputMode="numeric" autoComplete="one-time-code" maxLength={7} autoFocus
-          className="h-11 text-lg tracking-[0.3em] tabular-nums"
-          aria-invalid={!!error} aria-describedby={error ? 'pesan' : undefined}
-        />
-      </div>
-      {error && <Alert id="pesan" variant="danger"><AlertDescription className="text-content-primary">{error}</AlertDescription></Alert>}
-      <Button type="submit" size="lg" className="w-full" loading={busy}>Hubungkan</Button>
-      <p className="text-body-sm text-content-secondary">
-        Kode tidak datang? Periksa NIP Anda. Jika nomor Anda sudah berganti, hubungi tim Kepegawaian.
-      </p>
-      <Button variant="link" className="h-9 px-0 underline" onClick={() => { setStep('nip'); setError('') }}>Ubah NIP atau minta kode baru</Button>
-    </form>
+      {children}
+    </Panel>
   )
 }

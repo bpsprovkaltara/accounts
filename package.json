@@ -24,8 +24,7 @@
   },
   "dependencies": {
     "@better-auth/oauth-provider": "1.7.32",
-    "@fontsource-variable/fraunces": "^6.0.2",
-    "@fontsource/ibm-plex-sans": "^6.0.1",
+    "@fontsource-variable/archivo": "^6.0.1",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "@tanstack/react-router": "1.172.1",

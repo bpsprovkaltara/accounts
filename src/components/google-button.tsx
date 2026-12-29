@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { bigButton } from './look'
 import { post } from './post'
 import { useReady } from './use-ready'
 import { Alert, AlertDescription } from '@/ui/alert'
@@ -30,7 +31,7 @@ export function GoogleButton() {
 
   return (
     <>
-      <Button size="lg" className="w-full" onClick={start} loading={busy} disabled={!ready}>
+      <Button className={bigButton} onClick={start} loading={busy} disabled={!ready}>
         Masuk dengan Google
       </Button>
       {error && <Alert variant="danger"><AlertDescription className="text-content-primary">{error}</AlertDescription></Alert>}

@@ -1,5 +1,5 @@
-import { Link, createFileRoute } from '@tanstack/react-router'
-import { Panel } from '@/components/panel'
+import { createFileRoute } from '@tanstack/react-router'
+import { Inside } from '@/components/inside'
 
 export const Route = createFileRoute('/privasi')({
   head: () => ({ meta: [{ title: 'Kebijakan privasi · Accounts BPS Provinsi Kalimantan Utara' }] }),
@@ -45,16 +45,20 @@ const PARTS: { title: string; text?: string; points?: string[] }[] = [
 
 function Privasi() {
   return (
-    <Panel title="Kebijakan privasi">
-      {PARTS.map(({ title, text, points }) => (
-        <section key={title} className="space-y-1.5 text-body-sm text-content-secondary">
-          <h2 className="font-semibold text-content-primary">{title}</h2>
-          {text && <p>{text}</p>}
-          {points && <ul className="list-disc space-y-1 pl-5">{points.map((point) => <li key={point}>{point}</li>)}</ul>}
-        </section>
-      ))}
-      <p className="text-body-sm text-content-secondary">Berlaku sejak 29 Desember 2026.</p>
-      <Link to="/masuk" className="text-body-sm text-content-primary underline">Ke halaman masuk</Link>
-    </Panel>
+    <Inside
+      title="Kebijakan privasi" note="Berlaku sejak 29 Desember 2026."
+      card={<><p className="head text-[1.6875rem]">Kebijakan privasi</p><p className="mt-1.5 text-[0.96875rem] text-content-secondary">Terbuka untuk semua orang.</p></>}
+      menu={[{ to: '/masuk', text: 'Ke halaman masuk' }]}
+    >
+      <div className="grid gap-6.5 rounded-2xl bg-white p-5 text-[1.0625rem] text-content-secondary lg:px-9 lg:py-8">
+        {PARTS.map(({ title, text, points }) => (
+          <section key={title} className="max-w-[74ch]">
+            <h2 className="mb-1.5 text-2xl font-bold tracking-tight [font-stretch:92%]">{title}</h2>
+            {text && <p>{text}</p>}
+            {points && <ul className="list-disc space-y-1.5 pl-5">{points.map((point) => <li key={point}>{point}</li>)}</ul>}
+          </section>
+        ))}
+      </div>
+    </Inside>
   )
 }

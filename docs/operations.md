@@ -18,7 +18,7 @@ field and keeps every login code readable for its admins.
 1. Migrations run when the container starts. The first Menara sync follows at once.
 2. Open `<PUBLIC_URL>/api/health`. It answers 200 when the database and the Menara copy are fine.
 3. Make the first admin, in the container's terminal: `bun cli.js admin <nip>`. Later admins are added on
-   the admin page.
+   the page Pegawai.
 
 Behind Cloudflare only: limits per address use the header `cf-connecting-ip`, which a visitor could invent
 if the server could be reached directly.
@@ -34,6 +34,9 @@ bun cli.js app suaraku Suaraku \
 
 The secret is shown once. Running it again gives the app a new secret and stops the old one.
 
+The app also appears on the home page, linked to the last address. With the client ID `kinara`, `menara`, `suaraku`,
+`sigura` or `new-reminder` it gets its own picture and description (`src/components/app-list.tsx`).
+
 ## Routine work
 
 - **Menara sync** runs inside the server every 5 minutes. It loads everyone, so there is nothing to repair
@@ -47,7 +50,7 @@ The secret is shown once. Running it again gives the app a new secret and stops 
 
 ## When someone cannot link
 
-The admin page shows why a code was not sent.
+The page Kejadian shows why a code was not sent.
 
 | Reason | What to do |
 |---|---|

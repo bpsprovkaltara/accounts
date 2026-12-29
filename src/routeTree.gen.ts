@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as GagalRouteImport } from './routes/gagal'
+import { Route as KejadianRouteImport } from './routes/kejadian'
 import { Route as MasukRouteImport } from './routes/masuk'
 import { Route as NipRouteImport } from './routes/nip'
 import { Route as PrivasiRouteImport } from './routes/privasi'
@@ -31,6 +32,11 @@ const AdminRoute = AdminRouteImport.update({
 const GagalRoute = GagalRouteImport.update({
   id: '/gagal',
   path: '/gagal',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KejadianRoute = KejadianRouteImport.update({
+  id: '/kejadian',
+  path: '/kejadian',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MasukRoute = MasukRouteImport.update({
@@ -63,6 +69,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/gagal': typeof GagalRoute
+  '/kejadian': typeof KejadianRoute
   '/masuk': typeof MasukRoute
   '/nip': typeof NipRoute
   '/privasi': typeof PrivasiRoute
@@ -73,6 +80,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/gagal': typeof GagalRoute
+  '/kejadian': typeof KejadianRoute
   '/masuk': typeof MasukRoute
   '/nip': typeof NipRoute
   '/privasi': typeof PrivasiRoute
@@ -84,6 +92,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/gagal': typeof GagalRoute
+  '/kejadian': typeof KejadianRoute
   '/masuk': typeof MasukRoute
   '/nip': typeof NipRoute
   '/privasi': typeof PrivasiRoute
@@ -96,6 +105,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/gagal'
+    | '/kejadian'
     | '/masuk'
     | '/nip'
     | '/privasi'
@@ -106,6 +116,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/gagal'
+    | '/kejadian'
     | '/masuk'
     | '/nip'
     | '/privasi'
@@ -116,6 +127,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/gagal'
+    | '/kejadian'
     | '/masuk'
     | '/nip'
     | '/privasi'
@@ -127,6 +139,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
   GagalRoute: typeof GagalRoute
+  KejadianRoute: typeof KejadianRoute
   MasukRoute: typeof MasukRoute
   NipRoute: typeof NipRoute
   PrivasiRoute: typeof PrivasiRoute
@@ -155,6 +168,13 @@ declare module '@tanstack/react-router' {
       path: '/gagal'
       fullPath: '/gagal'
       preLoaderRoute: typeof GagalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/kejadian': {
+      id: '/kejadian'
+      path: '/kejadian'
+      fullPath: '/kejadian'
+      preLoaderRoute: typeof KejadianRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/masuk': {
@@ -199,6 +219,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
   GagalRoute: GagalRoute,
+  KejadianRoute: KejadianRoute,
   MasukRoute: MasukRoute,
   NipRoute: NipRoute,
   PrivasiRoute: PrivasiRoute,

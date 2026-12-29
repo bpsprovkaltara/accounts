@@ -9,12 +9,12 @@ export const getRouter = () =>
     trailingSlash: 'preserve',
     defaultNotFoundComponent: () => (
       <Panel title="Halaman tidak ditemukan">
-        <p className="text-body-sm text-content-secondary">Periksa lagi alamatnya, atau buka lagi aplikasinya.</p>
+        <p>Periksa lagi alamatnya, atau buka lagi aplikasinya.</p>
       </Panel>
     ),
     defaultErrorComponent: () => (
       <Panel title="Terjadi kesalahan">
-        <p className="text-body-sm text-content-secondary">Muat ulang halaman ini. Jika tetap gagal, hubungi tim Kepegawaian.</p>
+        <p>Muat ulang halaman ini. Jika tetap gagal, hubungi tim Kepegawaian.</p>
       </Panel>
     ),
   })
