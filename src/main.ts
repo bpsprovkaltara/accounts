@@ -25,13 +25,18 @@ async function answer(request: Request): Promise<Response> {
   return response
 }
 
+// `http.stop()` forgets a request whose visitor has gone, but its work goes on.
+const running = new Set<Promise<Response>>()
+
 const http = Bun.serve({
   port: process.env.PORT ?? 3010,
   hostname: process.env.HOSTNAME,
   // Bun cuts a request after 10 seconds without data, also while Google or the database is still working. This is its maximum.
   idleTimeout: 255,
   async fetch(request) {
-    const response = await answer(request)
+    const work = answer(request)
+    running.add(work)
+    const response = await work.finally(() => running.delete(work))
     for (const [name, value] of Object.entries(HEADERS)) response.headers.set(name, value)
     return response
   },
@@ -45,7 +50,11 @@ console.log(`Accounts listens on ${http.url}`)
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const)
   process.once(signal, async () => {
-    const finished = http.stop().then(messagesSent).then(() => true)
+    const finished = http
+      .stop()
+      .then(() => Promise.allSettled(running))
+      .then(messagesSent)
+      .then(() => true)
     // Docker ends the process itself after 10 seconds.
     if (!(await Promise.race([finished, Bun.sleep(8_000)]))) console.error('[stop] gave up waiting, a WhatsApp message may be lost')
     process.exit(0)

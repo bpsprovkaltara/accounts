@@ -117,18 +117,22 @@ test('limits per address: a busy office is fine, a flood is not', async () => {
 
 test('the server log: a database error only by its name', async () => {
   const spies = (['log', 'info', 'warn', 'error'] as const).map((level) => spyOn(console, level).mockImplementation(() => {}))
-  await sys.db.$executeRaw`ALTER TABLE jwks RENAME TO away_jwks`
-  await sys.db.$executeRaw`ALTER TABLE account RENAME TO away_account`
+  let lines = ''
   try {
+    await sys.db.$executeRaw`ALTER TABLE jwks RENAME TO away_jwks`
+    await sys.db.$executeRaw`ALTER TABLE account RENAME TO away_account`
     await new Browser('google-rahasia').open(`${ACCOUNTS}/masuk`).catch(() => null)
     await sys.auth.handler(new Request(`${ACCOUNTS}/api/auth/jwks`)).catch(() => null)
+    const { logger } = await sys.auth.$context
+    logger.error('login', { email: 'rahasia@example.com', error: Object.assign(new Error('rahasia'), { name: 'Dalam' }) })
+    lines = Bun.inspect(spies.flatMap((spy) => spy.mock.calls))
   } finally {
-    await sys.db.$executeRaw`ALTER TABLE away_account RENAME TO account`
-    await sys.db.$executeRaw`ALTER TABLE away_jwks RENAME TO jwks`
+    for (const spy of spies) spy.mockRestore()
+    await sys.db.$executeRaw`ALTER TABLE IF EXISTS away_account RENAME TO account`
+    await sys.db.$executeRaw`ALTER TABLE IF EXISTS away_jwks RENAME TO jwks`
   }
-  const lines = Bun.inspect(spies.flatMap((spy) => spy.mock.calls))
-  for (const spy of spies) spy.mockRestore()
-  expect(lines).toContain('PrismaClientKnownRequestError')
+  expect(lines).toContain('PrismaClientKnownRequestError P2021')
+  expect(lines).toContain('Dalam')
   expect(lines).not.toMatch(/rahasia|invocation|does not exist/)
 })
 

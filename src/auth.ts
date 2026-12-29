@@ -66,7 +66,10 @@ export function createAuth({ db, baseURL, secret, google }: AuthConfig) {
     onAPIError: { errorURL: `${baseURL}/gagal`, throw: true },
     logger: {
       log: (level, message, ...details) =>
-        console[level](`[Better Auth] ${message}`, ...details.filter((detail) => detail instanceof Error).map(errorName)),
+        console[level](
+          `[Better Auth] ${message}`,
+          ...details.flatMap((detail) => (detail instanceof Error ? detail : Object.values(detail ?? {}))).filter((value) => value instanceof Error).map(errorName),
+        ),
     },
     telemetry: { enabled: false },
     databaseHooks: {
