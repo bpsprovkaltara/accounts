@@ -19,13 +19,13 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: postgres:16
+        image: postgres:18
         env:
           POSTGRES_PASSWORD: postgres
         ports:
           - 5432:5432
         options: >-
-          --tmpfs /var/lib/postgresql/data
+          --tmpfs /var/lib/postgresql
           --health-cmd "pg_isready -U postgres"
           --health-interval 5s
           --health-retries 10
@@ -58,7 +58,7 @@ jobs:
         run: |
           docker build -t accounts-ci .
           docker network create ci
-          docker run -d --name db --network ci -e POSTGRES_PASSWORD=postgres postgres:16
+          docker run -d --name db --network ci -e POSTGRES_PASSWORD=postgres postgres:18
           until docker exec db pg_isready -U postgres -h 127.0.0.1; do sleep 1; done
           docker run -d --name app --network ci \
             -e DATABASE_URL=postgresql://postgres:postgres@db:5432/postgres \

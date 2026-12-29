@@ -17,7 +17,7 @@ Bun, Next.js, Better Auth with its `oauth-provider` plugin (pinned exactly), Pri
 
 ## Quick start
 
-Needs Bun and a local PostgreSQL 16.
+Needs Bun and a local PostgreSQL 18.
 
 ```sh
 bun install
