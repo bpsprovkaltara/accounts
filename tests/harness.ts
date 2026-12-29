@@ -27,8 +27,8 @@ export const SECRETS = {} as Record<App, string>
 export const redirectUri = (app: App) => (app === 'polos' ? `${APPS.polos}/cb` : `${APPS[app]}/api/auth/callback/accounts`)
 const appSecret = randomBytes(32).toString('hex')
 
-/** What New Reminder was asked to send, newest last. Set `down` to make it refuse. */
-export const whatsApp = { sent: [] as { phone: string; message: string; key: string; sensitive: boolean }[], down: false }
+/** What New Reminder was asked to send, newest last. Set `down` to make it refuse, `delay` to make it slow. */
+export const whatsApp = { sent: [] as { phone: string; message: string; key: string; sensitive: boolean }[], down: false, delay: 0 }
 export const codes = (nomorHp: string) =>
   whatsApp.sent.filter((m) => m.phone === nomorHp).flatMap((m) => /\*(\d{6})\*/.exec(m.message)?.[1] ?? [])
 /** Sending happens after the answer, so wait for it. */
@@ -46,7 +46,8 @@ export const codeFor = (nomorHp: string) => eventually(() => codes(nomorHp).at(-
 export const menara = { people: [] as object[], total: undefined as number | undefined, status: 200, requests: 0, endless: false }
 
 function fakeNewReminder(request: Request) {
-  return request.json().then((body: { recipient: { phone: string }; message: string; idempotencyKey: string; sensitive: boolean }) => {
+  return request.json().then(async (body: { recipient: { phone: string }; message: string; idempotencyKey: string; sensitive: boolean }) => {
+    await Bun.sleep(whatsApp.delay)
     if (whatsApp.down) return Response.json({ error: 'enqueue_failed' }, { status: 503 })
     whatsApp.sent.push({ phone: body.recipient.phone, message: body.message, key: body.idempotencyKey, sensitive: body.sensitive })
     return Response.json({ notification: { id: 'x' } })
@@ -122,9 +123,15 @@ export async function startAll() {
     }
     servers.push(Bun.serve({ port: 4600, fetch: page }))
   }
+  /** What a deploy does to the built server. */
+  const terminate = async () => {
+    built?.kill()
+    return built?.exited
+  }
   return {
     auth,
     db,
+    terminate,
     /** Makes a login the way Google does, for tests that do not need the whole flow. */
     person: async (name: string, menaraId?: string) => {
       const user = await db.user.create({ data: { id: name, name, email: `${name}@example.com` } })
@@ -135,8 +142,7 @@ export async function startAll() {
       return user.id
     },
     stop: async () => {
-      built?.kill()
-      await built?.exited
+      await terminate()
       await Promise.all(servers.map((s) => s.stop(true)))
       await db.$disconnect()
     },

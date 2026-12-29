@@ -19,7 +19,8 @@ export const createSendWhatsApp =
           // New Reminder then keeps no copy of the code its admins could read.
           sensitive: true,
         }),
-        signal: AbortSignal.timeout(15_000),
+        // Less than a stop waits (main.ts), so a failure still reaches the audit log.
+        signal: AbortSignal.timeout(6_000),
       })
       if (response.ok) return null
       const body = (await response.json().catch(() => null)) as { error?: unknown } | null

@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, expect, test } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, expect, spyOn, test } from 'bun:test'
 import { addAdmin, adminId, recentAudit, removeAdmin, resetLink, searchPegawai } from '@/admin'
 import { readConfig } from '@/config'
 import { maskEmail } from '@/pegawai'
@@ -113,6 +113,27 @@ test('limits per address: a busy office is fine, a flood is not', async () => {
   const opened = await Promise.all(Array.from({ length: 100 }, () => office.raw(url)))
   expect(opened.filter((r) => r.status === 429)).toHaveLength(0)
   expect((await new Browser('y').post('/api/auth/sign-in/social', { provider: 'google', callbackURL: '/' })).status).toBe(200)
+})
+
+test('the server log: a database error only by its name', async () => {
+  const spies = (['log', 'info', 'warn', 'error'] as const).map((level) => spyOn(console, level).mockImplementation(() => {}))
+  let lines = ''
+  try {
+    await sys.db.$executeRaw`ALTER TABLE jwks RENAME TO away_jwks`
+    await sys.db.$executeRaw`ALTER TABLE account RENAME TO away_account`
+    await new Browser('google-rahasia').open(`${ACCOUNTS}/masuk`).catch(() => null)
+    await sys.auth.handler(new Request(`${ACCOUNTS}/api/auth/jwks`)).catch(() => null)
+    const { logger } = await sys.auth.$context
+    logger.error('login', { email: 'rahasia@example.com', error: Object.assign(new Error('rahasia'), { name: 'Dalam' }) })
+    lines = Bun.inspect(spies.flatMap((spy) => spy.mock.calls))
+  } finally {
+    for (const spy of spies) spy.mockRestore()
+    await sys.db.$executeRaw`ALTER TABLE IF EXISTS away_account RENAME TO account`
+    await sys.db.$executeRaw`ALTER TABLE IF EXISTS away_jwks RENAME TO jwks`
+  }
+  expect(lines).toContain('PrismaClientKnownRequestError P2021')
+  expect(lines).toContain('Dalam')
+  expect(lines).not.toMatch(/rahasia|invocation|does not exist/)
 })
 
 test('settings: names what is missing, never a value', () => {

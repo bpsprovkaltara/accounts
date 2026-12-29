@@ -1,6 +1,7 @@
 import { createHmac, randomInt } from 'node:crypto'
 import { audit } from './audit'
 import { type Db, lock } from './db'
+import { logFailure } from './log'
 import type { SendWhatsApp } from './whatsapp'
 
 const MAX_ATTEMPTS = 5
@@ -38,6 +39,14 @@ export function maskEmail(email: string): string {
   return `${email.slice(0, Math.min(2, at - 1))}***${email.slice(at)}`
 }
 
+const sending = new Set<Promise<void>>()
+function sendLater(what: string, work: Promise<void>) {
+  const done = work.catch((error) => logFailure(what, error)).finally(() => sending.delete(done))
+  sending.add(done)
+}
+/** Messages go out after the answer. A stop waits for them here, or a code is lost without a trace. */
+export const messagesSent = () => Promise.all(sending)
+
 export type LinkDeps = { db: Db; secret: string; sendWhatsApp: SendWhatsApp }
 type Requester = { id: string; email: string; ip?: string | null }
 
@@ -64,9 +73,7 @@ export async function requestCode(deps: LinkDeps, user: Requester, nip: string):
     return tx.linkCode.create({ data: { userId: user.id, ip: user.ip } })
   })
   if (typeof request === 'string') return request
-  void deliverCode(deps, user, nip, request.id).catch((error) =>
-    console.error('[link] sending a code failed:', error instanceof Error ? error.name : 'unknown'),
-  )
+  sendLater('link code', deliverCode(deps, user, nip, request.id))
   return 'ok'
 }
 
@@ -144,9 +151,7 @@ export async function finishLink(deps: LinkDeps, user: Requester, code: string):
     return pegawai
   })
   if (!linked) return false
-  void sendNotice(deps, user, linked).catch((error) =>
-    console.error('[link] the notice failed:', error instanceof Error ? error.name : 'unknown'),
-  )
+  sendLater('link notice', sendNotice(deps, user, linked))
   return true
 }
 

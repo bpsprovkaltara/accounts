@@ -5,6 +5,7 @@ import { APIError } from 'better-auth/api'
 import { jwt } from 'better-auth/plugins/jwt'
 import { audit } from './audit'
 import type { Db } from './db'
+import { errorName } from './log'
 import { allowedPegawai } from './pegawai'
 
 const LOGIN_SECONDS = 12 * 60 * 60
@@ -61,7 +62,15 @@ export function createAuth({ db, baseURL, secret, google }: AuthConfig) {
         '/oauth2/token': { window: 10, max: 300 },
       },
     },
-    onAPIError: { errorURL: `${baseURL}/gagal` },
+    // Thrown to `routes/api/$.ts`: Better Auth itself would write the complete error to the log.
+    onAPIError: { errorURL: `${baseURL}/gagal`, throw: true },
+    logger: {
+      log: (level, message, ...details) =>
+        console[level](
+          `[Better Auth] ${message}`,
+          ...details.flatMap((detail) => (detail instanceof Error ? detail : Object.values(detail ?? {}))).filter((value) => value instanceof Error).map(errorName),
+        ),
+    },
     telemetry: { enabled: false },
     databaseHooks: {
       account: { create: { before: withoutGoogleTokens }, update: { before: withoutGoogleTokens } },
