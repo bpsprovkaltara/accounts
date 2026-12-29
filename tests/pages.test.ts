@@ -87,6 +87,15 @@ test.skipIf(!BUILT)('first login from an app: Google, NIP, wrong code, right cod
   expect(await sys.db.admin.count()).toBe(2)
 }, 40_000)
 
+test.skipIf(!BUILT)('the privacy page is open to everyone and linked from the login page', async () => {
+  const { page } = await person('google-siapa-saja')
+  await page.goto(`${ACCOUNTS}/masuk`)
+  await page.getByRole('link', { name: 'Kebijakan privasi' }).click()
+  await page.getByRole('heading', { name: 'Data yang kami simpan' }).waitFor()
+  expect(new URL(page.url()).pathname).toBe('/privasi')
+  await look(page, 'privasi')
+}, 40_000)
+
 test.skipIf(!BUILT)('without an app, refused, and not an admin', async () => {
   const { page } = await person('google-budi')
   await page.goto(ACCOUNTS)
