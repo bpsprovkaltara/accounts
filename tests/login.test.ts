@@ -75,11 +75,6 @@ async function unlinked() {
 }
 const count = (table: 'account' | 'session' | 'oauthAccessToken' | 'pegawaiLink'): Promise<number> =>
   (sys.db[table] as { count(): Promise<number> }).count()
-/** Next.js first redirects an address with an extra slash to one without; what counts is where that ends. */
-const landed = async (b: Browser, url: string, init: RequestInit) => {
-  const r = await b.raw(url, init)
-  return r.status === 308 ? b.raw(new URL(r.headers.get('location')!, url).href, init) : r
-}
 /** The code was refused behind the scenes, and the admin can see why. */
 const notSent = (detail: string) => eventually(() => sys.db.auditLog.count({ where: { action: 'code_not_sent', detail } }))
 /** No code, no token, nothing handed out. */
@@ -148,7 +143,7 @@ describe('1. nobody gets in without a pegawai', () => {
     for (const path of closed)
       for (const method of ['GET', 'POST'])
         for (const p of [path.replaceAll(/:\w+/g, 'x'), `${path}/`]) {
-          const r = await landed(b, `${API}${p}`, {
+          const r = await b.raw(`${API}${p}`, {
             method,
             headers: { origin: ACCOUNTS, 'content-type': 'application/json' },
             ...(method === 'POST' && { body: '{}' }),
@@ -160,7 +155,7 @@ describe('1. nobody gets in without a pegawai', () => {
   test('tricks with the address do not open a closed path', async () => {
     const b = await linked('ani')
     for (const p of ['//link-social', '/%6cink-social', '/jwks/../link-social', '/jwks/%2e%2e/link-social', '/link-social?x=/jwks', '/LINK-SOCIAL', '/jwks%2f..%2flink-social', '/callback/other']) {
-      const r = await landed(b, `${API}${p}`, {
+      const r = await b.raw(`${API}${p}`, {
         method: 'POST',
         headers: { origin: ACCOUNTS, 'content-type': 'application/json' },
         body: JSON.stringify({ provider: 'google', callbackURL: '/' }),

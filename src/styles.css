@@ -1,10 +1,14 @@
 @import "tailwindcss";
-@import "../styles/bps-tokens.css";
+@import "./styles/bps-tokens.css";
+@import "@fontsource/ibm-plex-sans/latin-400.css";
+@import "@fontsource/ibm-plex-sans/latin-500.css";
+@import "@fontsource/ibm-plex-sans/latin-600.css";
+@import "@fontsource-variable/fraunces";
 
 /* Same palette as Menara and Kinara (menara/src/app/globals.css). After the import, so these values win. */
 :root {
-  --font-sans: var(--font-ibm-plex-sans), system-ui, -apple-system, sans-serif;
-  --font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --font-display: "Fraunces Variable", Georgia, "Times New Roman", serif;
   --navy-50:  210 47% 97%;
   --navy-100: 210 38% 90%;
   --navy-200: 210 36% 81%;

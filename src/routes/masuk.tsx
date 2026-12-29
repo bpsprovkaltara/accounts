@@ -1,7 +1,11 @@
-import { Panel } from '../panel'
-import { GoogleButton } from './google-button'
+import { createFileRoute } from '@tanstack/react-router'
+import { GoogleButton } from '@/components/google-button'
+import { Panel } from '@/components/panel'
 
-export default function Masuk() {
+// No `validateSearch` here or on /nip: it could rewrite the address, and the server checks a signature over it.
+export const Route = createFileRoute('/masuk')({ component: Masuk })
+
+function Masuk() {
   return (
     <Panel title="Masuk">
       <p className="text-body-sm text-content-secondary">

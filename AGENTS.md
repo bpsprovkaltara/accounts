@@ -21,7 +21,11 @@ smallest change and a test that fails without it.
 | `src/menara-sync.ts` | Copy of Menara, ending access, cleaning up |
 | `src/admin.ts` | What admins may do; every function checks the admin itself |
 | `src/server.ts` | Puts it together from the settings; the other files take what they need as arguments |
-| `src/app/` | Pages and thin routes |
+| `src/routes/` | Pages and thin API routes; `src/routeTree.gen.ts` is generated from them |
+| `src/functions.ts` | Every server function: what the pages load and what the admin page does |
+| `src/start.ts` | For all server functions: refuse other websites, hide error messages |
+| `src/start-entry.ts` | Entry of TanStack Start; starts the Menara sync |
+| `src/main.ts` | The server that is shipped: files, headers, clean stop |
 | `src/ui/`, `src/styles/bps-tokens.css` | Copies from the BPS design system; fix them there |
 | `scripts/cli.ts` | First admin and apps, run in the container |
 
@@ -31,6 +35,8 @@ smallest change and a test that fails without it.
   page and the token step. Keep both.
 - A link is written only after a correct code. It is its own table, never a field on the user.
 - Account linking stays off. New Better Auth addresses stay closed until reviewed.
+- A server function is a public address: it finds out itself who is asking and returns only what its page shows.
+- `/masuk` and `/nip` get no `validateSearch`: the server checks a signature over their exact address.
 - `/api/nip/kirim` answers the same for every NIP, equally fast. The reason goes to the audit log only.
 - Never log or store a code, a phone number, a NIP or a full email outside their own tables. Error messages
   must not quote answers from Menara.
@@ -51,7 +57,7 @@ smallest change and a test that fails without it.
 |---|---|
 | Documentation | Links and commands |
 | `src/pegawai.ts`, `src/menara-sync.ts`, `src/admin.ts` | `bun run check` |
-| `src/auth.ts`, `src/handler.ts`, pages, Next.js or Better Auth | `bun run check`, then the built tests |
+| `src/auth.ts`, `src/handler.ts`, `src/functions.ts`, pages, build, TanStack Start or Better Auth | `bun run check`, then the built tests |
 | Schema | A new migration, and `tests/schema.test.ts` |
 
 See [testing](docs/testing.md).

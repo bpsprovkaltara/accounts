@@ -13,7 +13,7 @@ ID and keeps deciding what that person may do. Not live yet.
 
 ## Technology
 
-Bun, Next.js, Better Auth with its `oauth-provider` plugin (pinned exactly), Prisma and PostgreSQL.
+Bun, TanStack Start, Better Auth with its `oauth-provider` plugin (pinned exactly), Prisma and PostgreSQL.
 
 ## Quick start
 

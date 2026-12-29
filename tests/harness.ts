@@ -102,7 +102,7 @@ export async function startAll() {
   let built: Bun.Subprocess | undefined
   if (BUILT) {
     menara.status = 503 // the server syncs when it starts; these tests fill the database themselves
-    built = Bun.spawn(['bun', '--preload', `${import.meta.dir}/fake-google.ts`, '.next/standalone/server.js'], {
+    built = Bun.spawn(['bun', '--preload', `${import.meta.dir}/fake-google.ts`, 'dist/server.js'], {
       env: {
         PATH: process.env.PATH, NODE_ENV: 'production', PORT: '4600', HOSTNAME: 'localhost',
         DATABASE_URL, PUBLIC_URL: ACCOUNTS, AUTH_SECRET: secret,

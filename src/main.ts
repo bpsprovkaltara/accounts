@@ -1,0 +1,44 @@
+import { readdirSync } from 'node:fs'
+import start from '../dist/server/start-entry.js'
+
+const HEADERS = {
+  // shortcut: no script-src, Start's inline scripts would need a nonce. Add one when pages show outside content.
+  'content-security-policy': "frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
+  'strict-transport-security': 'max-age=31536000',
+  'x-content-type-options': 'nosniff',
+  // Addresses here carry login data. Not "no-referrer": that also empties the Origin header the server checks.
+  'referrer-policy': 'same-origin',
+}
+const CLIENT = `${import.meta.dir}/client`
+// Listed once at the start, so a request can only reach these files.
+const files = new Set(readdirSync(`${CLIENT}/assets`).map((name) => `/assets/${name}`))
+
+async function answer(request: Request): Promise<Response> {
+  const { pathname } = new URL(request.url)
+  if (files.has(pathname) && ['GET', 'HEAD'].includes(request.method))
+    return new Response(Bun.file(CLIENT + pathname), { headers: { 'cache-control': 'public, max-age=31536000, immutable' } })
+  // Start stops halfway when the visitor disconnects; a change that began must finish.
+  Object.defineProperty(request, 'signal', { value: new AbortController().signal })
+  const response = await start.fetch(request)
+  if (!pathname.startsWith('/api/')) response.headers.set('cache-control', 'private, no-store')
+  return response
+}
+
+const http = Bun.serve({
+  port: process.env.PORT ?? 3010,
+  hostname: process.env.HOSTNAME,
+  // Bun cuts a request after 10 seconds without data, also while Google or the database is still working. This is its maximum.
+  idleTimeout: 255,
+  async fetch(request) {
+    const response = await answer(request)
+    for (const [name, value] of Object.entries(HEADERS)) response.headers.set(name, value)
+    return response
+  },
+})
+console.log(`Accounts listens on ${http.url}`)
+
+for (const signal of ['SIGINT', 'SIGTERM'] as const)
+  process.once(signal, async () => {
+    await http.stop()
+    process.exit(0)
+  })
