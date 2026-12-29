@@ -20,7 +20,8 @@ export function Fan() {
     const fan = root.current
     if (!fan || matchMedia('(prefers-reduced-motion: reduce)').matches) return
     // The staff card is last and leads; each card behind it follows the one in front, a little later.
-    let cards: Hanging[] = Array.from({ length: COUNT }, () => ({ angle: 0, speed: 0 }))
+    // They still swing a little from being hung up.
+    let cards: Hanging[] = Array.from({ length: COUNT }, (_, order) => ({ angle: 0, speed: order === COUNT - 1 ? 45 : 0 }))
     let request = 0
     let last = 0
     const push = (amount: number) => void (cards[COUNT - 1] = { ...cards[COUNT - 1]!, speed: pushed(cards[COUNT - 1]!.speed, amount) })
@@ -29,7 +30,7 @@ export function Fan() {
       request = requestAnimationFrame(frame)
       const seconds = Math.min(0.05, (now - last) / 1000)
       last = now
-      cards = swingAll(cards, seconds, Math.sin(now / 1400) * 0.7) // a little wind
+      cards = swingAll(cards, seconds, Math.sin(now / 1100) + Math.sin(now / 1900)) // a little wind
       cards.forEach(({ angle }, order) => fan.style.setProperty(`--sway-${order}`, angle.toFixed(3)))
     }
     // Drawn only while it can be seen.

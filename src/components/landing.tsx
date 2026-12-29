@@ -35,7 +35,7 @@ export function Landing() {
             <Link to="/masuk" viewTransition className="font-semibold underline-offset-4 hover:underline">Masuk</Link>
           </header>
           <div className="relative mt-auto px-5.5 pb-7 lg:my-auto lg:px-16 lg:pb-[14svh]">
-            <h1 className="head text-[clamp(3rem,min(17vw,9svh),4.125rem)] leading-[0.96] lg:max-w-[6em] lg:text-[clamp(4rem,min(8.6vw,17svh),8.5rem)]">
+            <h1 className="head text-[clamp(3rem,min(17vw,9svh),4.125rem)] leading-[0.96] lg:max-w-[6em] lg:text-[clamp(3.75rem,min(7.7vw,17svh),8.5rem)]">
               <span className="rise-now inline-block">Satu kartu</span>{' '}
               <span className="rise-now inline-block" style={order(1)}>untuk semua.</span>
             </h1>
