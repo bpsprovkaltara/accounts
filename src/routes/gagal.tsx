@@ -16,7 +16,7 @@ function Gagal() {
       <p>
         {(typeof error === 'string' && Object.hasOwn(TEXT, error) && TEXT[error]) || 'Buka lagi aplikasinya, lalu tekan Masuk. Jika tetap gagal, hubungi tim Kepegawaian.'}
       </p>
-      <Link to="/masuk" className={bigLink}>Ke halaman masuk</Link>
+      <Link to="/masuk" viewTransition className={bigLink}>Ke halaman masuk</Link>
     </Panel>
   )
 }

@@ -13,7 +13,7 @@ function Nip() {
     return (
       <Panel title="Silakan masuk dulu">
         <p>Sesi Anda sudah berakhir. Buka lagi aplikasinya, lalu tekan Masuk.</p>
-        <Link to="/masuk" className={bigLink}>Ke halaman masuk</Link>
+        <Link to="/masuk" viewTransition className={bigLink}>Ke halaman masuk</Link>
       </Panel>
     )
 
