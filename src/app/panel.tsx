@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { Card } from '@/ui/card'
 
 /** The one card every page of the login shows. */
@@ -12,6 +13,9 @@ export function Panel({ title, children }: { title: string; children: React.Reac
         <h1 className="text-xl font-semibold text-content-primary">{title}</h1>
         {children}
       </Card>
+      <footer className="text-center text-body-sm text-content-secondary">
+        <Link href="/privasi" className="underline">Kebijakan privasi</Link>
+      </footer>
     </main>
   )
 }
