@@ -38,11 +38,14 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version # for the Playwright command only
       - run: bun install --frozen-lockfile
       - run: bun run db:generate
       - run: bun run lint
       - run: bun run typecheck
-      - run: bun run test
+      - run: bun run test:coverage
       - run: bun run build
       - run: bunx playwright install --with-deps --only-shell chromium
       - run: bun run test:built
@@ -73,3 +76,34 @@ jobs:
           docker logs app
           [ "$(docker inspect -f '{{.State.Health.Status}}' app)" = healthy ]
           docker exec app bun cli.js app suaraku Suaraku https://suaraku.example.com/api/auth/callback/accounts https://suaraku.example.com/ | grep -q 'Client ID: suaraku'
+
+  security:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # gitleaks reads the history
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun audit --audit-level=high
+      # The other scans also run when one fails, so every finding shows at once.
+      - name: Gitleaks
+        if: ${{ !cancelled() }}
+        env:
+          GITLEAKS_VERSION: 8.30.1
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+          # Without a range gitleaks also reads branches that are not merged.
+          RANGE: ${{ github.event_name == 'pull_request' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || 'HEAD' }}
+        run: |
+          curl -fsSLo "$RUNNER_TEMP/gitleaks.tar.gz" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  ${RUNNER_TEMP}/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+          PATH="$RUNNER_TEMP:$PATH" gitleaks git --no-banner --redact --log-opts="$RANGE" .
+      - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        if: ${{ !cancelled() }}
+        with:
+          advanced-security: false # results as notes on the lines
+          annotations: true

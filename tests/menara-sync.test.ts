@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from 'bun:test'
-import { normalizePhone, syncIsFresh, syncMenara } from '@/menara-sync'
+import { syncIsFresh, syncMenara } from '@/menara-sync'
 import { menara, outside, startAll } from './harness'
 
 let sys: Awaited<ReturnType<typeof startAll>>
@@ -35,7 +35,6 @@ test('a number: absent keeps ours, null clears it, nonsense is not used', async 
   menara.people = [person('ani', { nomorHp: undefined }), person('budi', { nomorHp: null }), person('citra', { nomorHp: '021 555' })]
   await sync()
   expect([(await row('ani')).nomorHp, (await row('budi')).nomorHp, (await row('citra')).nomorHp]).toEqual(['6281100000001', null, null])
-  expect(['+62 811-0000-0001', '081100000001', '6281100000001'].map(normalizePhone)).toEqual(Array(3).fill('6281100000001'))
 })
 
 test('losing access ends the login, for a status and for someone who is gone; CUTI stays', async () => {

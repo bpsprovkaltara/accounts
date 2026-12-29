@@ -1,8 +1,6 @@
 import { afterAll, beforeAll, beforeEach, expect, spyOn, test } from 'bun:test'
 import { addAdmin, adminId, recentAudit, removeAdmin, resetLink, searchPegawai } from '@/admin'
-import { readConfig } from '@/config'
-import { maskEmail } from '@/pegawai'
-import { ACCOUNTS, Browser, outside, startAll } from './harness'
+import { ACCOUNTS, Browser, startAll } from './harness'
 
 let sys: Awaited<ReturnType<typeof startAll>>
 beforeAll(async () => void (sys = await startAll()))
@@ -134,19 +132,4 @@ test('the server log: a database error only by its name', async () => {
   expect(lines).toContain('PrismaClientKnownRequestError P2021')
   expect(lines).toContain('Dalam')
   expect(lines).not.toMatch(/rahasia|invocation|does not exist/)
-})
-
-test('settings: names what is missing, never a value', () => {
-  const good = {
-    ...outside, DATABASE_URL: 'x', PUBLIC_URL: `${ACCOUNTS}/`, AUTH_SECRET: 's'.repeat(32), GOOGLE_CLIENT_ID: 'x', GOOGLE_CLIENT_SECRET: 'x',
-  }
-  expect(readConfig(good).PUBLIC_URL).toBe(ACCOUNTS)
-  expect(() => readConfig({ ...good, AUTH_SECRET: 'pendek', MENARA_API_KEY: undefined })).toThrow(
-    /^Missing or invalid settings: AUTH_SECRET, MENARA_API_KEY$/,
-  )
-  expect(() => readConfig({ ...good, PUBLIC_URL: 'https://example.com/masuk' })).toThrow('PUBLIC_URL')
-})
-
-test('an email is shown partly', () => {
-  expect(['budi@gmail.com', 'b@x.id', 'ab@x.id'].map(maskEmail)).toEqual(['bu***@gmail.com', '***@x.id', 'a***@x.id'])
 })

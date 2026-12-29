@@ -8,7 +8,8 @@ smallest change and a test that fails without it.
 ## Commands
 
 - `bun install`, `bunx prisma migrate dev`, `bun run dev`
-- `bun run check`: lint, types, tests
+- `bun run check`: lint, types and the unit tests (no database)
+- `bun run test`: all tests of the server code (needs PostgreSQL)
 - `bun run build && bun run test:built`: the built server and its pages
 
 ## Architecture
@@ -56,9 +57,9 @@ smallest change and a test that fails without it.
 | Change | Check |
 |---|---|
 | Documentation | Links and commands |
-| `src/pegawai.ts`, `src/menara-sync.ts`, `src/admin.ts` | `bun run check` |
-| `src/auth.ts`, `src/handler.ts`, `src/functions.ts`, pages, build, TanStack Start or Better Auth | `bun run check`, then the built tests |
-| Schema | A new migration, and `tests/schema.test.ts` |
+| `src/pegawai.ts`, `src/menara-sync.ts`, `src/admin.ts` | `bun run check`, `bun run test` |
+| `src/auth.ts`, `src/handler.ts`, `src/functions.ts`, pages, build, TanStack Start or Better Auth | `bun run check`, `bun run test`, then the built tests |
+| Schema | A new migration, and `tests/unit/schema.test.ts` |
 
 See [testing](docs/testing.md).
 

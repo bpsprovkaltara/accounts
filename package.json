@@ -11,13 +11,16 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "cli": "bun scripts/cli.ts",
-    "test": "NODE_ENV=production bun test",
-    "test:built": "TEST_SERVER=built NODE_ENV=production bun test tests/login.test.ts tests/pages.test.ts tests/stop.test.ts",
-    "check": "bun run lint && bun run typecheck && bun run test"
+    "test": "NODE_ENV=production bun test --isolate",
+    "test:unit": "NODE_ENV=production bun test --isolate tests/unit",
+    "test:integration": "NODE_ENV=production bun test --isolate --path-ignore-patterns 'tests/unit/**'",
+    "test:coverage": "NODE_ENV=production bun scripts/coverage-gate.ts",
+    "test:built": "TEST_SERVER=built NODE_ENV=production scripts/browser-slot.sh bun test --isolate tests/login.test.ts tests/pages.test.ts tests/stop.test.ts",
+    "check": "bun run lint && bun run typecheck && bun run test:unit"
   },
   "packageManager": "bun@1.4.5",
   "engines": {
-    "bun": ">=1.4.4"
+    "bun": ">=1.4.5"
   },
   "dependencies": {
     "@better-auth/oauth-provider": "1.7.32",
@@ -63,6 +66,8 @@
     "vite": "^8"
   },
   "overrides": {
+    "effect": "3.22.1",
+    "mysql2": "3.25.0",
     "playwright-core": "1.65.1"
   }
 }
