@@ -28,7 +28,7 @@ export const redirectUri = (app: App) => (app === 'polos' ? `${APPS.polos}/cb` :
 const appSecret = randomBytes(32).toString('hex')
 
 /** What New Reminder was asked to send, newest last. Set `down` to make it refuse. */
-export const whatsApp = { sent: [] as { phone: string; message: string; key: string }[], down: false }
+export const whatsApp = { sent: [] as { phone: string; message: string; key: string; sensitive: boolean }[], down: false }
 export const codes = (nomorHp: string) =>
   whatsApp.sent.filter((m) => m.phone === nomorHp).flatMap((m) => /\*(\d{6})\*/.exec(m.message)?.[1] ?? [])
 /** Sending happens after the answer, so wait for it. */
@@ -46,9 +46,9 @@ export const codeFor = (nomorHp: string) => eventually(() => codes(nomorHp).at(-
 export const menara = { people: [] as object[], total: undefined as number | undefined, status: 200, requests: 0 }
 
 function fakeNewReminder(request: Request) {
-  return request.json().then((body: { recipient: { phone: string }; message: string; idempotencyKey: string }) => {
+  return request.json().then((body: { recipient: { phone: string }; message: string; idempotencyKey: string; sensitive: boolean }) => {
     if (whatsApp.down) return Response.json({ error: 'enqueue_failed' }, { status: 503 })
-    whatsApp.sent.push({ phone: body.recipient.phone, message: body.message, key: body.idempotencyKey })
+    whatsApp.sent.push({ phone: body.recipient.phone, message: body.message, key: body.idempotencyKey, sensitive: body.sensitive })
     return Response.json({ notification: { id: 'x' } })
   })
 }

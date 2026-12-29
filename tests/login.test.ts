@@ -310,6 +310,8 @@ describe('1. nobody gets in without a pegawai', () => {
     expect(notice.message).toContain('sekarang terhubung')
     expect(notice.phone).toBe(HP.ani)
     expect(whatsApp.sent[0]!.message).toContain('go***@example.com')
+    // New Reminder keeps no readable copy of these.
+    expect(whatsApp.sent.every((m) => m.sensitive === true)).toBe(true)
     await eventually(() => sys.db.auditLog.count({ where: { action: 'code_sent' } }))
     const log = await sys.db.auditLog.findMany({ select: { action: true, menaraId: true, detail: true } })
     expect(log.map((l) => l.action).sort()).toEqual(['code_sent', 'linked'])

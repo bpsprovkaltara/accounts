@@ -11,7 +11,14 @@ export const createSendWhatsApp =
       const response = await fetch(`${config.NEW_REMINDER_BASE_URL}/api/v1/notifications`, {
         method: 'POST',
         headers: { authorization: `Bearer ${config.NEW_REMINDER_API_KEY}`, 'content-type': 'application/json' },
-        body: JSON.stringify({ recipient: { phone: nomorHp }, message, priority: 'urgent', idempotencyKey: key }),
+        body: JSON.stringify({
+          recipient: { phone: nomorHp },
+          message,
+          priority: 'urgent',
+          idempotencyKey: key,
+          // New Reminder then keeps no copy of the code its admins could read.
+          sensitive: true,
+        }),
         signal: AbortSignal.timeout(15_000),
       })
       if (response.ok) return null

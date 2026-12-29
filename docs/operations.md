@@ -12,6 +12,9 @@
 
 ## First start
 
+New Reminder must be a version that knows `sensitive` (its `docs/api.md` lists it). An older one ignores the
+field and keeps every login code readable for its admins.
+
 1. Migrations run when the container starts. The first Menara sync follows at once.
 2. Open `<PUBLIC_URL>/api/health`. It answers 200 when the database and the Menara copy are fine.
 3. Make the first admin, in the container's terminal: `bun cli.js admin <nip>`. Later admins are added on
