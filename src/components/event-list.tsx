@@ -36,7 +36,7 @@ type Event = { id: string; at: string; action: string; detail: string | null; ol
 export function EventList({ log }: { log: Event[] }) {
   if (!log.length) return <p className="rounded-2xl bg-white px-6 py-5 text-content-secondary">Belum ada kejadian.</p>
   return (
-    <ul className="@container m-0 list-none divide-y divide-border rounded-2xl bg-white px-4.5 py-1 lg:px-6">
+    <ul className="stagger @container m-0 list-none divide-y divide-border rounded-2xl bg-white px-4.5 py-1 lg:px-6">
       {log.map(({ id, at, action, detail, oleh, tentang }) => (
         <li key={id} className="m-0 py-3.5">
           <div className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-0.5 text-[0.96875rem] text-content-secondary @2xl:grid-cols-[10.5rem_1.3fr_1fr_1fr]">

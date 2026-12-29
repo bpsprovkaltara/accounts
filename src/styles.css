@@ -40,6 +40,9 @@ body {
   word-spacing: 0.04em; /* Archivo sets a space after a k very narrow */
 }
 
+/* A phone with the bars of the browser in view. */
+@custom-variant low (@media (height < 46rem) and (width < 40rem));
+
 /* Narrow and heavy, like the print on a card. */
 @utility head {
   margin-block: 0;
@@ -58,48 +61,274 @@ body {
   background: #dbe6e6 url("./assets/wall.webp") center top / cover;
 }
 
-/* Many cards on the same wall. The words go left of them, and above the button on a phone. */
-@utility hero {
-  background: #d3dfe0 url("./assets/hero-phone.webp") center top / cover;
-
-  @media (width >= 64rem) {
-    background: #d3dfe0 url("./assets/hero.webp") center / cover;
-  }
-}
-
-/* The card is drawn here and not in a picture, so it grows with its text. The light comes from the upper left:
-   the card and its lanyard throw the same shadow, equally far. */
-@utility id-card {
-  --size: 0.72;
+/* What hangs on a lanyard. The light comes from the upper left, so the lanyard and the card on it (`id-card`)
+   throw the same shadow, equally far. */
+@utility hang {
+  --strap: 187px;
+  --cast: 112px;
   @media (width >= 40rem) {
-    --size: var(--card-size, 1);
+    --strap: 260px;
+    --cast: 156px;
   }
   position: relative;
-  border-radius: calc(26px * var(--size) + 4px);
-  background: #f3f6f6;
-  box-shadow:
-    0 0 0 1px rgb(255 255 255 / 0.7),
-    0 2px 3px rgb(66 97 122 / 0.35),
-    calc(156px * var(--size)) calc(186px * var(--size)) 5px rgb(66 97 122 / 0.5);
+  isolation: isolate;
+  transform-origin: 50% calc(var(--strap) * -1.95);
 
   &::before,
   &::after {
     content: "";
     position: absolute;
-    left: calc(50% - 130px * var(--size));
-    top: calc(-508px * var(--size));
-    width: calc(260px * var(--size));
-    height: calc(520px * var(--size));
+    left: calc(50% - var(--strap) / 2);
+    top: calc(var(--strap) * -1.954);
+    width: var(--strap);
+    height: calc(var(--strap) * 2);
     pointer-events: none;
   }
   &::before {
     z-index: -1;
-    translate: calc(156px * var(--size)) calc(186px * var(--size));
+    translate: var(--cast) calc(var(--cast) * 1.19);
     background: rgb(66 97 122 / 0.5);
     mask: url("./assets/lanyard.webp") center / 100% 100%;
     filter: blur(2px);
   }
   &::after {
     background: url("./assets/lanyard.webp") center / 100% 100%;
+  }
+}
+
+/* The card is drawn here and not in a picture, so it grows with its text. */
+@utility id-card {
+  position: relative;
+  border-radius: calc(var(--cast) * 0.17 + 4px);
+  background: #f3f6f6;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.7),
+    0 2px 3px rgb(66 97 122 / 0.35),
+    var(--cast) calc(var(--cast) * 1.19) 5px rgb(66 97 122 / 0.5);
+}
+
+/* The login fills one screen: on a low window everything gets smaller before anything has to scroll. */
+@utility fit {
+  --top: clamp(2.5rem, 36dvh - 11.5rem, 6.5rem);
+  --bottom: clamp(2.5rem, 7dvh, 4rem);
+  --blue: clamp(6rem, 34dvh - 10.6rem, 10rem);
+  --title: clamp(1.625rem, 4.6dvh, 2.25rem);
+  --text: clamp(0.875rem, 2.25dvh, 1.03125rem);
+  --gap: clamp(0.5rem, 3.6dvh - 0.9rem, 1.125rem);
+  --control: clamp(2.75rem, 6.3dvh, 3.5rem);
+  @media (width >= 40rem) {
+    --top: clamp(2.5rem, 36dvh - 11.5rem, 8.75rem);
+    --blue: clamp(6rem, 34dvh - 7.9rem, 12.25rem);
+    --title: clamp(1.75rem, 4.9dvh, 2.75rem);
+  }
+}
+
+/* ---------------------------------------------------------------- Motion
+   Pages, lists and messages follow the shared motion standard: 200 ms, a fade and at most 8 px, from the design
+   system's tokens. What is our own is the card: it hangs, so it swings, and it can be turned over.
+   The tokens switch off every animation for people who asked for less motion. */
+
+/* Swings out after it arrives. */
+@utility swing {
+  animation: swing 1.5s ease-in-out;
+}
+/* On the first page the card comes down on its lanyard. */
+@utility drop {
+  animation:
+    swing 1.5s ease-in-out,
+    drop 0.6s var(--motion-ease-out) backwards;
+}
+/* Something is wrong: a short shake. The first animations stay in the list, so they do not start again. */
+.hang:has([role="alert"]) > .id-card {
+  animation: shake 0.45s ease-out;
+}
+
+@keyframes swing {
+  0% { rotate: 2.6deg; }
+  24% { rotate: -1.7deg; }
+  46% { rotate: 1deg; }
+  66% { rotate: -0.5deg; }
+  84% { rotate: 0.2deg; }
+  100% { rotate: 0deg; }
+}
+@keyframes drop {
+  from { translate: 0 -60dvh; }
+}
+@keyframes shake {
+  20% { translate: -9px 0; rotate: -0.6deg; }
+  45% { translate: 7px 0; rotate: 0.5deg; }
+  70% { translate: -4px 0; rotate: -0.2deg; }
+}
+
+/* The rows of a list come in one after another: 40 ms apart, at most six steps. */
+@utility stagger {
+  & > * {
+    animation: page-in var(--motion-duration-slow) var(--motion-ease-out) backwards;
+  }
+  & > :nth-child(2) { animation-delay: 40ms; }
+  & > :nth-child(3) { animation-delay: 80ms; }
+  & > :nth-child(4) { animation-delay: 120ms; }
+  & > :nth-child(5) { animation-delay: 160ms; }
+  & > :nth-child(n + 6) { animation-delay: 200ms; }
+}
+
+/* Between pages the card travels to its new place, and the marker of the menu to the new item. */
+@utility carry-card {
+  view-transition-name: id-card;
+}
+@utility carry-marker {
+  view-transition-name: menu-marker;
+}
+/* The page beside the card: above the card's shadow, and the old words are gone before the new ones come. */
+@utility carry-page {
+  view-transition-name: page;
+}
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.25s;
+}
+::view-transition-group(page) {
+  animation: none;
+}
+/* From one menu item to the next the page keeps its colour while the words change. */
+:root:active-view-transition-type(menu)::view-transition-group(page) {
+  background: var(--color-background);
+}
+::view-transition-old(page) {
+  animation: fade-away 0.09s linear both;
+}
+::view-transition-new(page) {
+  animation: appear 0.2s 0.06s var(--motion-ease-out) both;
+}
+@keyframes fade-away {
+  to { opacity: 0; }
+}
+@keyframes appear {
+  from { opacity: 0; }
+}
+::view-transition-group(id-card) {
+  animation-duration: 0.6s;
+  animation-timing-function: var(--motion-ease-out);
+}
+::view-transition-old(id-card),
+::view-transition-new(id-card) {
+  animation-duration: 0.25s;
+}
+::view-transition-group(menu-marker) {
+  animation-duration: var(--motion-duration-slow);
+  animation-timing-function: var(--motion-ease-out);
+}
+/* From the NIP to the code the card is turned over (`turnOver`). */
+[data-turn]::view-transition-old(root),
+[data-turn]::view-transition-new(root) {
+  animation: none;
+}
+[data-turn]::view-transition-image-pair(id-card) {
+  isolation: auto;
+}
+[data-turn]::view-transition-old(id-card) {
+  mix-blend-mode: normal;
+  animation: turn-away 0.22s ease-in both;
+}
+[data-turn]::view-transition-new(id-card) {
+  mix-blend-mode: normal;
+  animation: turn-in 0.34s 0.22s var(--motion-ease-out) both;
+}
+@keyframes turn-away {
+  to { transform: perspective(1400px) rotateY(90deg); }
+}
+@keyframes turn-in {
+  from { transform: perspective(1400px) rotateY(-90deg); }
+}
+
+/* ---------------------------------------------------------------- Landing page */
+
+/* Six cards on one lanyard. They open like a fan, and every card is one turn of `--sway` behind the one before it. */
+@utility fan {
+  --width: min(30vw, 14.5svh);
+  --strap: calc(var(--width) * 1.29);
+  --cast: calc(var(--width) * 0.325);
+  position: absolute;
+  left: 50%;
+  top: 20svh;
+  @media (width >= 64rem) {
+    --width: clamp(12rem, min(18.5vw, 34svh), 25rem);
+    left: 74vw;
+    top: 36svh;
+  }
+}
+@utility fan-card {
+  position: absolute;
+  left: calc(var(--width) / -2);
+  top: 0;
+  width: var(--width);
+  aspect-ratio: 900 / 1420;
+  border-radius: calc(var(--width) * 0.07);
+  transform-origin: 50% 3%;
+  rotate: calc((var(--rest) + var(--sway, 0)) * 1deg);
+  animation: open 1s var(--motion-ease-spring) backwards;
+  animation-delay: calc(var(--order) * 70ms + 150ms);
+  will-change: rotate;
+}
+@keyframes open {
+  from { rotate: -3deg; }
+}
+
+/* Words and cards that rise into place, one after the other (`--order`). `data-wait` holds what is still below
+   the screen; without scripts nothing waits. */
+@utility rise {
+  transition:
+    opacity 0.9s cubic-bezier(0.2, 0.8, 0.2, 1),
+    translate 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition-delay: calc(var(--order, 0) * 100ms);
+  [data-wait] & {
+    opacity: 0;
+    translate: 0 28px;
+    transition: none;
+  }
+}
+@utility rise-now {
+  animation: rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  animation-delay: calc(var(--order, 0) * 120ms + 100ms);
+}
+@keyframes rise {
+  from { opacity: 0; translate: 0 28px; }
+}
+/* A field of the card is filled in from left to right. */
+@utility fill-in {
+  transition: clip-path 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition-delay: calc(var(--order, 0) * 260ms + 500ms);
+  [data-wait] & {
+    clip-path: inset(0 100% 0 0);
+    transition: none;
+  }
+}
+/* A line is drawn from its start. */
+@utility draw {
+  stroke-dasharray: 1;
+  transition: stroke-dashoffset 1.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition-delay: calc(var(--order, 0) * 140ms + 200ms);
+  [data-wait] & {
+    stroke-dashoffset: 1;
+    transition: none;
+  }
+}
+@utility draw-now {
+  stroke-dasharray: 1;
+  animation: draw 0.5s var(--motion-ease-out) backwards;
+  animation-delay: calc(var(--order, 0) * 180ms);
+}
+@keyframes draw {
+  from { stroke-dashoffset: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }

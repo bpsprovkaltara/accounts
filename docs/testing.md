@@ -16,7 +16,8 @@ Google, Menara and New Reminder are pretend servers in `tests/harness.ts` and `t
 small apps there use the same login libraries as our real apps. All people are fictional, and no test can
 send a real WhatsApp message.
 
-`SCREENSHOTS=<folder> bun run test:built` keeps pictures of the pages, on a phone and on a laptop. The first time, install the browser
+`SCREENSHOTS=<folder> bun run test:built` keeps pictures of the pages, on a phone and on a laptop. `fits` checks
+that every login page stays on one screen without scrolling; `look` waits until nothing moves. The first time, install the browser
 with `bunx playwright install chromium`.
 
 Run the built tests for every change to addresses, headers, the build or TanStack Start: only the built server
