@@ -3,7 +3,7 @@
 | Command | What it does |
 |---|---|
 | `bun run test` | Login, sync, admin and schema tests, with the server's own code in the test process |
-| `bun run build && bun run test:built` | The same login tests against the built server, and the pages in a headless browser |
+| `bun run build && bun run test:built` | The same login tests against the built server, the pages in a headless browser, and a stop while a code is being sent |
 | `bun run check` | Lint, types and `bun run test` |
 
 Both need a local PostgreSQL. They create and drop `accounts_memory_test` and `accounts_built_test`; set

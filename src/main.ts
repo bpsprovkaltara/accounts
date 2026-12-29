@@ -1,5 +1,5 @@
 import { readdirSync } from 'node:fs'
-import start from '../dist/server/start-entry.js'
+import start, { messagesSent } from '../dist/server/start-entry.js'
 import { logFailure } from './log'
 
 const HEADERS = {
@@ -45,6 +45,8 @@ console.log(`Accounts listens on ${http.url}`)
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const)
   process.once(signal, async () => {
-    await http.stop()
+    const finished = http.stop().then(messagesSent).then(() => true)
+    // Docker ends the process itself after 10 seconds.
+    if (!(await Promise.race([finished, Bun.sleep(8_000)]))) console.error('[stop] gave up waiting, a WhatsApp message may be lost')
     process.exit(0)
   })

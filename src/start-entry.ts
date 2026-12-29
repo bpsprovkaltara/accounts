@@ -20,4 +20,7 @@ if (!shared.accountsSync) {
   shared.accountsSync = true
 }
 
+// For main.ts, which would otherwise get its own copy with an empty list.
+export { messagesSent } from './pegawai'
+
 export default createServerEntry({ fetch: (request) => handler.fetch(request) })
