@@ -1,0 +1,37 @@
+# Accounts
+
+One login for the apps of BPS Provinsi Kalimantan Utara. Pegawai log in with Google; the first time they
+prove who they are with their NIP and a code sent by WhatsApp. Each app then receives the person's Menara
+ID and keeps deciding what that person may do. Not live yet.
+
+## Features
+
+- Standard OpenID Connect login for our own apps, without a consent screen
+- One Google account for one pegawai, linked with a WhatsApp code sent to the number in Menara
+- Menara decides who may log in: `AKTIF` and `CUTI`. Everyone else loses access within minutes
+- Admin page: find a pegawai, reset a link, choose admins, read what happened
+
+## Technology
+
+Bun, Next.js, Better Auth with its `oauth-provider` plugin (pinned exactly), Prisma and PostgreSQL.
+
+## Quick start
+
+Needs Bun and a local PostgreSQL 16.
+
+```sh
+bun install
+createdb accounts_dev
+cp .env.example .env        # fill in every setting
+bunx prisma migrate dev
+bun run dev                 # http://localhost:3010
+```
+
+`bun run check` runs lint, types and the tests. See [testing](docs/testing.md).
+
+## Documentation
+
+- [Rules for every app that uses this login](docs/app-contract.md)
+- [Running it: settings, first start, routine work, problems](docs/operations.md)
+- [Testing](docs/testing.md)
+- [Decisions](docs/adr/)
