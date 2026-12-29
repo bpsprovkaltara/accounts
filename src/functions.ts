@@ -2,6 +2,7 @@ import { notFound, redirect } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
 import { addAdmin, adminId, recentAudit, removeAdmin, resetLink, searchPegawai } from '@/admin'
+import { connectedApps } from '@/apps'
 import { syncIsFresh } from '@/menara-sync'
 import { linkState } from '@/pegawai'
 import { server } from '@/server'
@@ -11,12 +12,16 @@ import { currentUser } from '@/session'
 
 export const homePage = createServerFn().handler(async () => {
   const user = await currentUser()
-  if (!user) throw redirect({ to: '/masuk' })
+  if (!user) return null // the public page, the same for everyone
   const { db } = server()
   const { state, menaraId } = await linkState(db, user.id)
   if (state !== 'allowed') throw redirect({ to: '/nip' })
-  const pegawai = await db.pegawai.findUniqueOrThrow({ where: { menaraId } })
-  return { nama: pegawai.namaLengkap, email: user.email, admin: !!(await adminId(db, user.id)) }
+  const [{ namaLengkap }, admin, apps] = await Promise.all([
+    db.pegawai.findUniqueOrThrow({ where: { menaraId } }),
+    adminId(db, user.id),
+    connectedApps(db),
+  ])
+  return { me: { nama: namaLengkap, email: user.email, admin: !!admin }, apps }
 })
 
 export const nipPage = createServerFn().handler(async () => {
@@ -26,14 +31,25 @@ export const nipPage = createServerFn().handler(async () => {
 
 const time = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Makassar' })
 
-export const adminPage = createServerFn().handler(async () => {
+/** For anyone else a page for admins does not exist. */
+async function adminOnly() {
   const user = await currentUser()
   const { db } = server()
-  const me = user && (await adminId(db, user.id))
-  if (!me) throw notFound()
-  const [log, fresh] = await Promise.all([recentAudit(db, user.id), syncIsFresh(db)])
+  const menaraId = user && (await adminId(db, user.id))
+  if (!menaraId) throw notFound()
+  const { namaLengkap } = await db.pegawai.findUniqueOrThrow({ where: { menaraId } })
+  return { db, userId: user.id, menaraId, me: { nama: namaLengkap, email: user.email, admin: true } }
+}
+
+export const adminPage = createServerFn().handler(async () => {
+  const { db, menaraId, me } = await adminOnly()
+  return { me, menaraId, fresh: await syncIsFresh(db) }
+})
+
+export const eventsPage = createServerFn().handler(async () => {
+  const { db, userId: id, me } = await adminOnly()
   // Written out here, because a browser may write the same time differently.
-  return { me, fresh, log: log.map((entry) => ({ ...entry, at: time.format(entry.at) })) }
+  return { me, log: (await recentAudit(db, id)).map((entry) => ({ ...entry, at: time.format(entry.at) })) }
 })
 
 // Each function in admin.ts checks again that this person is an admin.

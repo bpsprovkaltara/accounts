@@ -2,7 +2,7 @@ import { Glob } from 'bun'
 import ts from 'typescript'
 
 /** Whole percentages reached on 29 December 2026. They only go up; the aim is 80 (docs/testing.md). */
-const THRESHOLDS = { lines: 43, functions: 41 }
+const THRESHOLDS = { lines: 59, functions: 50 }
 const SOURCE = new Glob('src/**/*.{ts,tsx}')
 const EXCLUDE = [
   /^src\/generated\//, // Prisma client

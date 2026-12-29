@@ -6,8 +6,7 @@
       "name": "accounts",
       "dependencies": {
         "@better-auth/oauth-provider": "1.7.32",
-        "@fontsource-variable/fraunces": "^6.0.2",
-        "@fontsource/ibm-plex-sans": "^6.0.1",
+        "@fontsource-variable/archivo": "^6.0.1",
         "@prisma/adapter-pg": "^7.10.1",
         "@prisma/client": "^7.10.1",
         "@tanstack/react-router": "1.172.1",
@@ -149,9 +148,7 @@
 
     "@floating-ui/utils": ["@floating-ui/utils@0.2.13", "", {}, "sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg=="],
 
-    "@fontsource-variable/fraunces": ["@fontsource-variable/fraunces@6.0.2", "", {}, "sha512-XPrCYBSld7FrpOBTETVF52TcdmHpbs0b69ICQTBhzjuGeNMEVECN1BKXeilAOpjdsMXPYdIxzzFq9/4ohxyI4w=="],
-
-    "@fontsource/ibm-plex-sans": ["@fontsource/ibm-plex-sans@6.0.1", "", {}, "sha512-wTPzf1m8ZlElMjLSAC3MC7pG/uc08PmPVh7GOzvPD7JnzCbquYXCs+UBBN5eFHd603awNg5doO+W9ketYUh6pQ=="],
+    "@fontsource-variable/archivo": ["@fontsource-variable/archivo@6.0.1", "", {}, "sha512-e28Wt+ngitAEXLJ71rhouPdTuZx9NPD7rN8jOwEk4Y5ptb7dkXnnK6jsU3tGoN8HcGiFSBiSwPtW4UL7CQHyXw=="],
 
     "@humanfs/core": ["@humanfs/core@0.19.2", "", { "dependencies": { "@humanfs/types": "^0.15.0" } }, "sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA=="],
 

@@ -13,7 +13,7 @@ beforeEach(async () => {
   sys = await startAll()
   await sys.db.pegawai.create({ data: { menaraId: 'm-ani', nip: NIP, namaLengkap: 'Ani Contoh', nomorHp: HP, status: 'AKTIF' } })
   ani = new Browser('google-ani')
-  await ani.open(ACCOUNTS)
+  await ani.open(`${ACCOUNTS}/masuk`)
 }, 20_000)
 afterEach(async () => {
   whatsApp.delay = 0

@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, expect, spyOn, test } from 'bun:test'
 import { addAdmin, adminId, recentAudit, removeAdmin, resetLink, searchPegawai } from '@/admin'
-import { ACCOUNTS, Browser, startAll } from './harness'
+import { connectedApps } from '@/apps'
+import { ACCOUNTS, APPS, Browser, startAll } from './harness'
 
 let sys: Awaited<ReturnType<typeof startAll>>
 beforeAll(async () => void (sys = await startAll()))
@@ -48,6 +49,17 @@ test('search finds by name and by the start of the NIP, and never shows the numb
   ])
   expect(await searchPegawai(sys.db, 'ani', '19900101')).toHaveLength(3)
   expect(await searchPegawai(sys.db, 'ani', 'co')).toEqual([])
+})
+
+test('the home page gets the apps that are on, by name, and nothing else about them', async () => {
+  const all = (['polos', 'sigura', 'suaraku'] as const).map((id) => ({ id, name: id, url: `${APPS[id]}/` }))
+  expect(await connectedApps(sys.db)).toEqual(all)
+  await sys.db.oauthClient.update({ where: { clientId: 'polos' }, data: { disabled: true } })
+  try {
+    expect(await connectedApps(sys.db)).toEqual(all.slice(1))
+  } finally {
+    await sys.db.oauthClient.update({ where: { clientId: 'polos' }, data: { disabled: false } })
+  }
 })
 
 test('reset: the Google account, its sessions and the link are gone, and it is recorded', async () => {

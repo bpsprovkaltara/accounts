@@ -8,11 +8,11 @@ export const Route = createFileRoute('/masuk')({ component: Masuk })
 function Masuk() {
   return (
     <Panel title="Masuk">
-      <p className="text-body-sm text-content-secondary">
+      <p>
         Gunakan akun Google Anda. Akun yang sama berlaku untuk semua aplikasi.
       </p>
       <GoogleButton />
-      <p className="text-body-sm text-content-secondary">
+      <p className="rounded-xl bg-primary/10 px-4 py-3.5">
         Baru pertama kali? Siapkan NIP dan ponsel dengan nomor WhatsApp yang terdaftar di Kepegawaian.
       </p>
     </Panel>

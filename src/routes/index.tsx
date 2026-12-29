@@ -1,24 +1,17 @@
-import { Link, createFileRoute } from '@tanstack/react-router'
-import { Panel } from '@/components/panel'
-import { SwitchAccount } from '@/components/switch-account'
+import { createFileRoute } from '@tanstack/react-router'
+import { AppList } from '@/components/app-list'
+import { MyPage } from '@/components/inside'
+import { Landing } from '@/components/landing'
 import { homePage } from '@/functions'
-import { buttonVariants } from '@/ui/button-variants'
 
 export const Route = createFileRoute('/')({ loader: () => homePage(), component: Home })
 
 function Home() {
-  const { nama, email, admin } = Route.useLoaderData()
+  const mine = Route.useLoaderData()
+  if (!mine) return <Landing />
   return (
-    <Panel title={nama}>
-      <p className="text-body-sm text-content-secondary">
-        Akun Anda siap dipakai. Buka aplikasi yang Anda perlukan, lalu tekan Masuk.
-      </p>
-      {admin && (
-        <Link to="/admin" className={buttonVariants({ variant: 'tertiary', size: 'lg', className: 'w-full' })}>
-          Halaman admin
-        </Link>
-      )}
-      <SwitchAccount email={email} />
-    </Panel>
+    <MyPage me={mine.me} title="Mau buka yang mana?" note="Akun Anda siap dipakai. Buka aplikasinya, lalu tekan Masuk.">
+      <AppList apps={mine.apps} />
+    </MyPage>
   )
 }

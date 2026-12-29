@@ -38,10 +38,17 @@ async function person(google: string, viewport = { width: 390, height: 780 }) {
 }
 async function look(page: Page, name: string) {
   // A button that has just become usable is still fading in, with too little contrast.
-  await page.waitForFunction(() => !document.querySelector('button:disabled') && !document.getAnimations().length)
-  const { violations } = await new AxeBuilder({ page }).analyze()
-  expect(violations.map((v) => `${name}: ${v.id} ${v.nodes[0]?.target}`)).toEqual([])
-  if (process.env.SCREENSHOTS) await page.screenshot({ path: `${process.env.SCREENSHOTS}/${name}.png`, fullPage: true })
+  const still = () => page.waitForFunction(() => !document.querySelector('button:disabled') && !document.getAnimations().length)
+  const before = page.viewportSize()!
+  for (const [size, viewport] of Object.entries({ ponsel: { width: 390, height: 844 }, laptop: { width: 1440, height: 900 } })) {
+    await page.setViewportSize(viewport)
+    await still()
+    const { violations } = await new AxeBuilder({ page }).analyze()
+    expect(violations.map((v) => `${name} ${size}: ${v.id} ${v.nodes[0]?.target}`)).toEqual([])
+    expect([name, size, await page.evaluate(() => document.documentElement.scrollWidth)]).toEqual([name, size, viewport.width])
+    if (process.env.SCREENSHOTS) await page.screenshot({ path: `${process.env.SCREENSHOTS}/${name}-${size}.png`, fullPage: true })
+  }
+  await page.setViewportSize(before)
 }
 const session = async (context: BrowserContext) => (await context.request.get(`${APPS.suaraku}/api/auth/session`)).json()
 async function pressMasuk(page: Page) {
@@ -72,11 +79,15 @@ test.skipIf(!BUILT)('first login from an app: Google, NIP, wrong code, right cod
   expect(await session(context)).toMatchObject({ menaraId: 'm-0' })
 
   await page.goto(ACCOUNTS)
-  await page.getByRole('heading', { name: 'Ani Contoh' }).waitFor()
+  await page.getByRole('heading', { name: 'Mau buka yang mana?' }).waitFor()
+  expect(await page.getByRole('link', { name: 'suaraku' }).getAttribute('href')).toBe(`${APPS.suaraku}/`)
   await look(page, 'beranda')
   await page.setViewportSize({ width: 1200, height: 800 })
-  await page.getByRole('link', { name: 'Halaman admin' }).click()
+  await page.getByText('Ani Contoh').waitFor()
+  await page.getByRole('link', { name: 'Kejadian' }).click()
   await page.getByText('Akun terhubung').waitFor()
+  await look(page, 'kejadian')
+  await page.getByRole('link', { name: 'Pegawai' }).click()
   await page.getByLabel('Cari pegawai').fill('contoh')
   const [asked] = await Promise.all([
     page.waitForRequest((r) => r.method() === 'POST'),
@@ -101,8 +112,10 @@ test.skipIf(!BUILT)('first login from an app: Google, NIP, wrong code, right cod
   expect(stranger).not.toMatch(/Not an admin|Contoh/)
   await page.getByRole('button', { name: 'Jadikan admin' }).click()
   await page.getByText('Jadikan Budi Contoh admin?').waitFor()
-  await look(page, 'admin')
+  await look(page, 'pegawai')
   await page.getByRole('button', { name: 'Ya, lanjutkan' }).click()
+  await page.getByRole('button', { name: 'Hapus admin' }).waitFor()
+  await page.getByRole('link', { name: 'Kejadian' }).click()
   await page.getByText('Admin ditambah').waitFor()
   expect(await sys.db.admin.count()).toBe(2)
 }, 40_000)
@@ -119,15 +132,21 @@ test.skipIf(!BUILT)('the privacy page is open to everyone and linked from the lo
 test.skipIf(!BUILT)('without an app, refused, and not an admin', async () => {
   const { page } = await person('google-budi')
   await page.goto(ACCOUNTS)
+  await page.getByRole('heading', { name: 'Satu kartu untuk semua.' }).waitFor()
+  await look(page, 'landing')
+  await page.getByRole('link', { name: 'Masuk ke Accounts' }).click()
   await page.getByRole('button', { name: 'Masuk dengan Google' }).click()
   await page.getByLabel('NIP').fill('199001012015012001')
   await page.getByRole('button', { name: 'Kirim kode' }).click()
   await page.getByLabel('Kode dari WhatsApp').fill(await eventually(() => codes('6281100000001')[0]))
   await page.getByRole('button', { name: 'Hubungkan' }).click()
-  await page.getByRole('heading', { name: 'Budi Contoh' }).waitFor()
+  await page.getByRole('heading', { name: 'Mau buka yang mana?' }).waitFor()
 
   await sys.db.admin.deleteMany({ where: { menaraId: 'm-1' } })
-  expect((await page.goto(`${ACCOUNTS}/admin`))?.status()).toBe(404)
+  await page.goto(ACCOUNTS)
+  await page.getByRole('link', { name: 'suaraku' }).waitFor()
+  expect(await page.getByRole('link', { name: /Pegawai|Kejadian/ }).count()).toBe(0)
+  for (const path of ['/admin', '/kejadian']) expect((await page.goto(ACCOUNTS + path))?.status()).toBe(404)
 
   await sys.db.pegawai.update({ where: { menaraId: 'm-1' }, data: { status: 'PINDAH' } })
   await pressMasuk(page)
@@ -145,9 +164,10 @@ test.skipIf(!BUILT)('without an app, refused, and not an admin', async () => {
 test.skipIf(!BUILT)('every answer has the security headers, and no cache keeps a personal page', async () => {
   const css = /href="(\/[^"]+\.css)"/.exec(await (await fetch(`${ACCOUNTS}/masuk`)).text())![1]!
   const expected: [string, number, RegExp?][] = [
-    ['/', 307, /no-store/],
+    ['/', 200, /no-store/],
     ['/nip', 200, /no-store/],
     ['/admin', 404, /no-store/],
+    ['/kejadian', 404, /no-store/],
     ['/tidak-ada', 404, /no-store/],
     ['/masuk', 200],
     ['/api/auth/jwks', 200],

@@ -7,9 +7,9 @@ export function SwitchAccount({ email }: { email: string }) {
     window.location.assign(`/masuk${window.location.search}`)
   }
   return (
-    <div className="border-t border-border-subtle pt-4 text-body-sm text-content-secondary">
-      <p className="break-all">Masuk sebagai {email}</p>
-      <Button variant="link" className="h-9 px-0 underline" onClick={leave}>
+    <div className="border-t border-border-subtle pt-4 text-[0.96875rem] leading-snug text-content-secondary">
+      <p className="wrap-anywhere">Masuk sebagai {email}</p>
+      <Button variant="link" className="h-9 px-0 text-[0.96875rem] text-content-primary underline" onClick={leave}>
         Pakai akun Google lain
       </Button>
     </div>

@@ -1,21 +1,24 @@
 import { Link } from '@tanstack/react-router'
-import { Card } from '@/ui/card'
+import { Lines } from './lines'
 
-/** The one card every page of the login shows. */
+/** One question or message on a hanging staff card: the login and everything around it. */
 export function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center gap-6 px-4 py-10">
-      <header className="text-center">
-        <p className="font-display text-3xl font-semibold text-brand-primary">Accounts</p>
-        <p className="mt-1 text-body-sm text-content-secondary">BPS Provinsi Kalimantan Utara</p>
-      </header>
-      <Card variant="surface" className="space-y-5 p-6 sm:p-8">
-        <h1 className="text-xl font-semibold text-content-primary">{title}</h1>
-        {children}
-      </Card>
-      <footer className="text-center text-body-sm text-content-secondary">
-        <Link to="/privasi" className="underline">Kebijakan privasi</Link>
+    <div className="wall flex min-h-screen flex-col items-center px-5.5 pt-26 pb-9 sm:pt-35">
+      <main className="id-card min-h-157 w-full max-w-120 sm:min-h-165">
+        <Lines className="h-42 rounded-t-[inherit] sm:h-49" />
+        <header className="relative px-6 pt-5 text-white sm:px-11 sm:pt-8.5">
+          <p className="head text-[1.8125rem] sm:text-[2.125rem]">Accounts</p>
+          <p className="mt-1.5 text-[1.1875rem] leading-tight font-bold tracking-tight [font-stretch:84%] sm:[font-stretch:100%]">BPS Provinsi Kalimantan Utara</p>
+        </header>
+        <div className="mt-22 space-y-4.5 px-6 pb-8 text-[1.03125rem] text-content-secondary sm:mt-24 sm:px-11 sm:pb-10">
+          <h1 className="head mb-3 text-4xl text-content-primary sm:text-[2.75rem]">{title}</h1>
+          {children}
+        </div>
+      </main>
+      <footer className="mt-auto pt-8 text-[0.9375rem] font-medium">
+        <Link to="/privasi" className="underline underline-offset-4">Kebijakan privasi</Link>
       </footer>
-    </main>
+    </div>
   )
 }

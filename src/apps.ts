@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
 import type { Auth } from './auth'
+import type { Db } from './db'
 
 export type AppInput = { clientId: string; name: string; redirectUris: string[]; logoutUris: string[] }
 
@@ -27,4 +28,14 @@ export async function saveApp(auth: Auth, { clientId, name, redirectUris, logout
   if (await adapter.findOne({ model: 'oauthClient', where })) await adapter.update({ model: 'oauthClient', where, update: data })
   else await adapter.create({ model: 'oauthClient', data: { clientId, createdAt: new Date(), ...data } })
   return secret
+}
+
+/** The apps on the home page: their name, and the address where they send people after "Keluar". */
+export async function connectedApps(db: Db) {
+  const rows = await db.oauthClient.findMany({
+    where: { disabled: false },
+    select: { clientId: true, name: true, postLogoutRedirectUris: true },
+    orderBy: { name: 'asc' },
+  })
+  return rows.flatMap(({ clientId, name, postLogoutRedirectUris: [url] }) => (url ? [{ id: clientId, name: name ?? clientId, url }] : []))
 }
