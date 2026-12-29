@@ -3,12 +3,15 @@ import type { Db, Tx } from './db'
 export type AuditAction =
   | 'code_sent'
   | 'code_not_sent'
+  | 'code_guessed'
   | 'linked'
+  | 'notice_not_sent'
   | 'access_ended'
   | 'admin_login'
   | 'admin_added'
   | 'admin_removed'
   | 'link_reset'
+  | 'app_saved'
 
 type Entry = { actorId?: string | null; menaraId?: string | null; detail?: string }
 

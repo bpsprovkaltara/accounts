@@ -236,6 +236,7 @@ describe('1. nobody gets in without a pegawai', () => {
     const wrong = first === '000000' ? '111111' : '000000'
     expect(await Promise.all(Array.from({ length: 5 }, () => status(b, wrong)))).toEqual([400, 400, 400, 400, 400])
     expect(await status(b, first)).toBe(400)
+    expect(await sys.db.auditLog.count({ where: { action: 'code_guessed', menaraId: 'm-ani' } })).toBe(1)
 
     const second = await ask(1)
     const third = await ask(2)
@@ -293,6 +294,21 @@ describe('1. nobody gets in without a pegawai', () => {
     expect(codes(HP.ani)).toHaveLength(3)
   })
 
+  test('9 requests a day per Google account, and 100 codes an hour in total', async () => {
+    const { b } = await unlinked()
+    const { id } = await sys.db.user.findFirstOrThrow()
+    const ago = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000)
+    await sys.db.linkCode.createMany({ data: Array.from({ length: 9 }, () => ({ userId: id, createdAt: ago(23) })) })
+    expect((await b.post('/api/nip/kirim', { nip: NIP.ani })).status).toBe(429)
+    await sys.db.linkCode.updateMany({ data: { createdAt: ago(25) } })
+    await sys.db.linkCode.createMany({ data: Array.from({ length: 100 }, () => ({ userId: id, menaraId: 'm-lain', createdAt: ago(0.5) })) })
+    const other = new Browser('google-lain')
+    await other.open((await plainLogin()).url)
+    expect((await other.post('/api/nip/kirim', { nip: NIP.ani })).status).toBe(200)
+    await notSent('total_limit')
+    expect(whatsApp.sent).toEqual([])
+  })
+
   test('60 requests an hour per network address', async () => {
     const { b } = await unlinked()
     const { id } = await sys.db.user.findFirstOrThrow()
@@ -343,6 +359,26 @@ describe('1. nobody gets in without a pegawai', () => {
     noPkce.searchParams.delete('code_challenge_method')
     expect((await b.open(noPkce.href)).url.searchParams.get('error')).toBe('invalid_request')
   })
+})
+
+test('the session cookie can only come from this site, and Google tokens are not kept', async () => {
+  const b = await linked('ani')
+  const names = [...b.jars.get(ACCOUNTS)!.keys()]
+  expect(names).toContain('__Host-accounts.session_token')
+  expect(names.filter((name) => !name.startsWith('__Host-'))).toEqual([])
+  await b.post('/api/auth/sign-out', {})
+  await b.open((await plainLogin()).url) // a second login writes the account again
+  const accounts = await sys.db.account.findMany({ select: { accessToken: true, refreshToken: true, idToken: true } })
+  expect(accounts).toEqual([{ accessToken: null, refreshToken: null, idToken: null }])
+})
+
+test('a notice that could not be sent is recorded', async () => {
+  const { b } = await unlinked()
+  await b.post('/api/nip/kirim', { nip: NIP.ani })
+  const kode = await codeFor(HP.ani)
+  whatsApp.down = true
+  expect((await b.post('/api/nip/kode', { kode })).status).toBe(200)
+  await eventually(() => sys.db.auditLog.count({ where: { action: 'notice_not_sent', menaraId: 'm-ani' } }))
 })
 
 describe('2. the Menara ID reaches the app', () => {

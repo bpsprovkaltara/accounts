@@ -1,5 +1,5 @@
 import { audit } from './audit'
-import type { Db } from './db'
+import { type Db, lock } from './db'
 import { ALLOWED_STATUS, allowedPegawai } from './pegawai'
 
 /** The Menara ID of this admin, or null. Asked again for every page and every action. */
@@ -20,8 +20,11 @@ export async function searchPegawai(db: Db, userId: string, text: string) {
   if (query.length < 3) return []
   const rows = await db.pegawai.findMany({
     where: {
-      deleted: false,
-      OR: [{ namaLengkap: { contains: query, mode: 'insensitive' } }, { nip: { startsWith: query } }],
+      AND: [
+        { OR: [{ namaLengkap: { contains: query, mode: 'insensitive' } }, { nip: { startsWith: query } }] },
+        // Someone deleted and added again in Menara cannot link until the old link is reset.
+        { OR: [{ deleted: false }, { link: { isNot: null } }] },
+      ],
     },
     include: { link: { include: { user: { select: { email: true } } } }, admin: true },
     orderBy: { namaLengkap: 'asc' },
@@ -31,7 +34,7 @@ export async function searchPegawai(db: Db, userId: string, text: string) {
     menaraId: p.menaraId,
     nama: p.namaLengkap,
     nip: p.nip,
-    status: p.status,
+    status: p.deleted ? 'DIHAPUS' : p.status,
     adaNomor: !!p.nomorHp,
     google: p.link?.user.email ?? null,
     admin: !!p.admin,
@@ -72,6 +75,9 @@ export async function removeAdmin(db: Db, userId: string, menaraId: string): Pro
   const actorId = await requireAdmin(db, userId)
   if (actorId === menaraId) return
   await db.$transaction(async (tx) => {
+    // Two admins removing each other at the same moment would leave none.
+    await lock(tx, 'admins')
+    if (!(await tx.admin.count({ where: { menaraId: actorId } }))) throw new Error('Not an admin')
     const { count } = await tx.admin.deleteMany({ where: { menaraId } })
     if (count) await audit(tx, 'admin_removed', { actorId, menaraId })
   })

@@ -57,7 +57,7 @@ export function NipForm() {
     if (r.ok) return setStep('kode')
     if (r.status === 409 || r.status === 401) return window.location.reload()
     setError(
-      r.status === 429 ? 'Sudah 3 kali meminta kode. Coba lagi satu jam lagi, atau hubungi tim Kepegawaian.'
+      r.status === 429 ? 'Terlalu sering meminta kode. Coba lagi nanti, atau hubungi tim Kepegawaian.'
       : r.status === 0 ? OFFLINE
       : 'Terjadi kesalahan. Coba lagi.',
     )

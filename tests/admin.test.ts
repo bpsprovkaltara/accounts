@@ -72,6 +72,19 @@ test('admins add and remove each other, but not themselves', async () => {
   expect((await recentAudit(sys.db, 'budi'))[0]).toMatchObject({ action: 'admin_removed', oleh: 'budi contoh', tentang: 'ani contoh' })
 })
 
+test('two admins removing each other at the same moment: one stays', async () => {
+  for (let i = 0; i < 10; i++) {
+    await sys.db.admin.createMany({ data: [{ menaraId: 'm-ani' }, { menaraId: 'm-budi' }], skipDuplicates: true })
+    await Promise.allSettled([removeAdmin(sys.db, 'ani', 'm-budi'), removeAdmin(sys.db, 'budi', 'm-ani')])
+    expect(await sys.db.admin.count()).toBe(1)
+  }
+})
+
+test('someone deleted in Menara can still be found while an account is linked', async () => {
+  await sys.db.pegawai.updateMany({ where: { menaraId: { in: ['m-budi', 'm-citra'] } }, data: { deleted: true } })
+  expect(await searchPegawai(sys.db, 'ani', 'contoh')).toMatchObject([{ menaraId: 'm-ani' }, { menaraId: 'm-budi', status: 'DIHAPUS' }])
+})
+
 test('an admin login through Google is recorded, another login is not', async () => {
   const login = async (google: string) => {
     const b = new Browser(google)
@@ -95,6 +108,10 @@ test('limits per address: a busy office is fine, a flood is not', async () => {
   const answers = (await Promise.all(Array.from({ length: 70 }, start))).map((r) => r.status)
   expect(answers.filter((s) => s === 200)).toHaveLength(60)
   expect(answers.filter((s) => s === 429)).toHaveLength(10)
+  // Opening an app every second must not add up to a refusal.
+  const url = `${ACCOUNTS}/api/auth/oauth2/authorize`
+  const opened = await Promise.all(Array.from({ length: 100 }, () => office.raw(url)))
+  expect(opened.filter((r) => r.status === 429)).toHaveLength(0)
   expect((await new Browser('y').post('/api/auth/sign-in/social', { provider: 'google', callbackURL: '/' })).status).toBe(200)
 })
 

@@ -3,7 +3,6 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "preinstall": "bunx only-allow bun",
     "dev": "bun --bun next dev -p 3010",
     "build": "NODE_ENV=production bun --bun next build --webpack && cp -r .next/static .next/standalone/.next/static && bun build scripts/cli.ts --target bun --outfile dist/cli.js",
     "lint": "eslint --max-warnings 0",

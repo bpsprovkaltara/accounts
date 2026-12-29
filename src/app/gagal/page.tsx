@@ -12,7 +12,7 @@ export default async function Gagal({ searchParams }: { searchParams: Promise<{ 
   return (
     <Panel title="Belum berhasil masuk">
       <p className="text-body-sm text-content-secondary">
-        {(typeof error === 'string' && TEXT[error]) || 'Buka lagi aplikasinya, lalu tekan Masuk. Jika tetap gagal, hubungi tim Kepegawaian.'}
+        {(typeof error === 'string' && Object.hasOwn(TEXT, error) && TEXT[error]) || 'Buka lagi aplikasinya, lalu tekan Masuk. Jika tetap gagal, hubungi tim Kepegawaian.'}
       </p>
       <Link href="/masuk" className={buttonVariants({ variant: 'tertiary', size: 'lg', className: 'w-full' })}>
         Ke halaman masuk

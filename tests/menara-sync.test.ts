@@ -19,7 +19,7 @@ beforeEach(async () => {
   await sys.db.auditLog.deleteMany()
   await sys.db.pegawai.deleteMany()
   await sys.db.syncState.deleteMany()
-  Object.assign(menara, { people: [person('ani'), person('budi'), person('citra')], total: undefined, status: 200, requests: 0 })
+  Object.assign(menara, { people: [person('ani'), person('budi'), person('citra')], total: undefined, status: 200, requests: 0, endless: false })
 })
 
 test('loads every page and stores numbers in one form', async () => {
@@ -61,7 +61,7 @@ test('an empty, short, broken or refused answer changes nothing', async () => {
   const cases = [
     { people: [] },
     { total: 4 },
-    { people: [person('ani', { status: 'PINDAH' }), person('budi', { nip: '123' })] },
+    { people: [person('ani', { status: 'PINDAH' }), person('budi', { id: 'x' })] },
     { status: 500 },
   ]
   for (const change of cases) {
@@ -73,8 +73,48 @@ test('an empty, short, broken or refused answer changes nothing', async () => {
 })
 
 test('an error never quotes personal data', async () => {
-  menara.people = [person('ani', { nip: 'rahasia' })]
-  await expect(sync()).rejects.toThrow(/^Menara answer is not valid: data\.0\.nip$/)
+  menara.people = [person('ani', { id: 'rahasia' })]
+  await expect(sync()).rejects.toThrow(/^Menara answer is not valid: data\.0\.id$/)
+})
+
+test('a mistyped NIP does not stop the changes of the others', async () => {
+  await sync()
+  await sys.person('ani', ID.ani)
+  menara.people = [person('ani', { status: 'PENSIUN' }), person('budi', { nip: '12345' }), person('citra', { nip: '' })]
+  expect(await sync()).toEqual({ total: 3, ended: 1 })
+  expect(await sys.db.session.count()).toBe(0)
+})
+
+test('an answer that misses more than half of the office changes nothing', async () => {
+  const office = Array.from({ length: 20 }, (_, i) => person('ani', { id: `00000000-0000-4000-8000-0000000001${10 + i}` }))
+  menara.people = office
+  await sync()
+  menara.people = office.slice(0, 9)
+  await expect(sync()).rejects.toThrow('more than half')
+  menara.people = office.map((p, i) => ({ ...p, deleted: i > 8 }))
+  await expect(sync()).rejects.toThrow('more than half')
+  expect(await sys.db.pegawai.count({ where: { deleted: false } })).toBe(20)
+  menara.people = office.slice(0, 10)
+  expect((await sync()).total).toBe(10)
+})
+
+test('paging that never ends is stopped', async () => {
+  menara.endless = true
+  await expect(sync()).rejects.toThrow('does not end')
+  expect(menara.requests).toBe(50)
+})
+
+test('a new number ends a code that went to the old one', async () => {
+  await sync()
+  await sys.person('ani')
+  const later = new Date(Date.now() + 60_000)
+  const code = (menaraId: string) => sys.db.linkCode.create({ data: { userId: 'ani', menaraId, codeHash: 'x', expiresAt: later } })
+  const [ani, budi] = [await code(ID.ani), await code(ID.budi)]
+  menara.people = [person('ani', { nomorHp: '081100000009' }), person('budi'), person('citra')]
+  await sync()
+  const open = await sys.db.linkCode.findMany({ where: { expiresAt: { gt: new Date() } } })
+  expect(open.map((c) => c.id)).toEqual([budi.id])
+  expect(open.map((c) => c.id)).not.toContain(ani.id)
 })
 
 test('two people with the same NIP or number do not stop the sync', async () => {
@@ -88,8 +128,12 @@ test('accounts that never linked are removed after 7 days, linked ones stay', as
   await sys.person('lama')
   await sys.person('baru')
   await sys.db.user.updateMany({ where: { id: { in: ['ani', 'lama'] } }, data: { createdAt: new Date(Date.now() - 8 * 86_400_000) } })
+  // Removing the account would also forget how many codes it asked for today.
+  await sys.person('meminta')
+  await sys.db.user.update({ where: { id: 'meminta' }, data: { createdAt: new Date(Date.now() - 8 * 86_400_000) } })
+  await sys.db.linkCode.create({ data: { userId: 'meminta' } })
   await sync()
-  expect((await sys.db.user.findMany()).map((u) => u.id).sort()).toEqual(['ani', 'baru'])
+  expect((await sys.db.user.findMany()).map((u) => u.id).sort()).toEqual(['ani', 'baru', 'meminta'])
 })
 
 test('two syncs at the same time wait for each other', async () => {

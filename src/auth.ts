@@ -8,6 +8,8 @@ import type { Db } from './db'
 import { allowedPegawai } from './pegawai'
 
 const LOGIN_SECONDS = 12 * 60 * 60
+// Only the login itself needs them.
+const withoutGoogleTokens = async () => ({ data: { accessToken: null, refreshToken: null, idToken: null } })
 
 export type AuthConfig = {
   db: Db
@@ -38,6 +40,11 @@ export function createAuth({ db, baseURL, secret, google }: AuthConfig) {
       // Explicit, because Better Auth turns the origin check off when NODE_ENV is "test".
       disableOriginCheck: false,
       disableCSRFCheck: false,
+      // With `__Host-` a browser takes this cookie only from this site, so another site on our domain cannot
+      // plant one that makes a person link the wrong Google account. Better Auth itself would add `__Secure-`.
+      cookiePrefix: '__Host-accounts',
+      useSecureCookies: false,
+      defaultCookieAttributes: { secure: true },
       // Cloudflare always sets this one itself; x-forwarded-for can be started by the visitor.
       ipAddress: { ipAddressHeaders: ['cf-connecting-ip'] },
     },
@@ -48,11 +55,16 @@ export function createAuth({ db, baseURL, secret, google }: AuthConfig) {
       enabled: true,
       window: 10,
       max: 100,
-      customRules: { '/sign-in/social': { window: 10, max: 60 }, '/oauth2/token': { window: 10, max: 300 } },
+      customRules: {
+        '/sign-in/social': { window: 10, max: 60 },
+        '/oauth2/authorize': { window: 10, max: 300 },
+        '/oauth2/token': { window: 10, max: 300 },
+      },
     },
     onAPIError: { errorURL: `${baseURL}/gagal` },
     telemetry: { enabled: false },
     databaseHooks: {
+      account: { create: { before: withoutGoogleTokens }, update: { before: withoutGoogleTokens } },
       session: {
         create: {
           after: async ({ userId }) => {

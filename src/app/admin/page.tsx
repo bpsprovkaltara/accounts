@@ -11,12 +11,15 @@ import { People } from './people'
 const LABEL: Record<string, string> = {
   code_sent: 'Kode dikirim',
   code_not_sent: 'Kode tidak dikirim',
+  code_guessed: 'Kode salah 5 kali',
   linked: 'Akun terhubung',
+  notice_not_sent: 'Pemberitahuan tidak terkirim',
   access_ended: 'Akses ditutup',
   admin_login: 'Admin masuk',
   admin_added: 'Admin ditambah',
   admin_removed: 'Admin dihapus',
   link_reset: 'Hubungan direset',
+  app_saved: 'Aplikasi disimpan',
 }
 const REASON: Record<string, string> = {
   nip_shared: 'NIP dipakai dua pegawai',
@@ -24,6 +27,7 @@ const REASON: Record<string, string> = {
   no_number: 'nomor WhatsApp kosong di Menara',
   number_shared: 'nomor WhatsApp dipakai dua pegawai',
   limit: 'sudah 3 kode dalam satu jam',
+  total_limit: 'sudah 100 kode dalam satu jam untuk semua pegawai',
   '400 unknown_user': 'nomor belum dikenal New Reminder',
   new_reminder_unreachable: 'New Reminder tidak bisa dihubungi',
 }

@@ -5,14 +5,16 @@ import { type Db, lock } from './db'
 import { ALLOWED_STATUS } from './pegawai'
 
 const NEVER_LINKED_DAYS = 7
+const MAX_PAGES = 50
 
-// Only the fields the login needs. Menara may add others at any time.
+// Only the fields the login needs. Menara may add others at any time. Not stricter than Menara itself: one
+// mistyped NIP must not stop everyone's changes, and nobody can link with it (`/api/nip/kirim` wants 18 digits).
 const pegawaiSchema = z.object({
   id: z.uuid(),
-  nip: z.string().regex(/^\d{18}$/),
-  namaLengkap: z.string().min(1),
+  nip: z.string(),
+  namaLengkap: z.string(),
   nomorHp: z.string().nullish(),
-  status: z.string().min(1),
+  status: z.string(),
   deleted: z.boolean(),
 })
 const pageSchema = z.object({
@@ -34,23 +36,25 @@ export function normalizePhone(raw: string): string | null {
 async function fetchSnapshot({ MENARA_BASE_URL, MENARA_API_KEY }: MenaraConfig): Promise<MenaraPegawai[]> {
   const all: MenaraPegawai[] = []
   let query = 'afterId='
-  for (;;) {
+  for (let page = 0; page < MAX_PAGES; page++) {
     const response = await fetch(`${MENARA_BASE_URL}/api/sync/v1/pegawai/snapshot?limit=1000&${query}`, {
       headers: { authorization: `Bearer ${MENARA_API_KEY}` },
       signal: AbortSignal.timeout(15_000),
     })
     if (!response.ok) throw new Error(`Menara answered ${response.status}`)
-    const page = pageSchema.safeParse(await response.json())
+    const answer = pageSchema.safeParse(await response.json())
     // Names the fields only: the values are personal data.
-    if (!page.success) throw new Error(`Menara answer is not valid: ${page.error.issues[0]?.path.join('.')}`)
-    all.push(...page.data.data)
-    if (!page.data.hasMore) {
-      if (!all.length || new Set(all.map((p) => p.id)).size !== page.data.total) throw new Error('Menara snapshot is empty or incomplete')
+    if (!answer.success) throw new Error(`Menara answer is not valid: ${answer.error.issues[0]?.path.join('.')}`)
+    const { data, hasMore, total, nextAfterId, snapshotCursor } = answer.data
+    all.push(...data)
+    if (!hasMore) {
+      if (!all.length || new Set(all.map((p) => p.id)).size !== total) throw new Error('Menara snapshot is empty or incomplete')
       return all
     }
-    if (!page.data.nextAfterId) throw new Error('Menara snapshot has no next page')
-    query = new URLSearchParams({ afterId: page.data.nextAfterId, snapshotCursor: page.data.snapshotCursor }).toString()
+    if (!nextAfterId) throw new Error('Menara snapshot has no next page')
+    query = new URLSearchParams({ afterId: nextAfterId, snapshotCursor }).toString()
   }
+  throw new Error('Menara snapshot does not end')
 }
 
 /**
@@ -64,6 +68,14 @@ export async function syncMenara(db: Db, config: MenaraConfig): Promise<{ total:
       await lock(tx, 'menara_sync')
       const snapshot = await fetchSnapshot(config)
       const now = new Date()
+      const known = new Map(
+        (await tx.pegawai.findMany({ where: { deleted: false } })).map((p) => [p.menaraId, p.nomorHp]),
+      )
+      const present = new Set(snapshot.filter((p) => !p.deleted).map((p) => p.id))
+      const gone = [...known.keys()].filter((id) => !present.has(id)).length
+      // More likely a fault in Menara than half the office leaving. Signing everyone out would not help.
+      if (known.size >= 20 && gone > known.size / 2) throw new Error('Menara snapshot misses more than half of the pegawai')
+      const newNumber: string[] = []
       const refused = { OR: [{ deleted: true }, { status: { notIn: ALLOWED_STATUS } }] }
       const wereAllowed = await tx.pegawaiLink.findMany({ where: { pegawai: { NOT: refused } }, select: { menaraId: true } })
 
@@ -77,12 +89,16 @@ export async function syncMenara(db: Db, config: MenaraConfig): Promise<{ total:
           // Absent keeps our value, null clears it (Menara docs/sync-api.md).
           nomorHp: nomorHp ? normalizePhone(nomorHp) : nomorHp,
         }
+        if (data.nomorHp !== undefined && data.nomorHp !== known.get(id)) newNumber.push(id)
         await tx.pegawai.upsert({ where: { menaraId: id }, create: { menaraId: id, ...data }, update: data })
       }
       await tx.pegawai.updateMany({
         where: { menaraId: { notIn: snapshot.map((p) => p.id) }, deleted: false },
         data: { deleted: true, syncedAt: now },
       })
+
+      // A code that went to the old number.
+      await tx.linkCode.updateMany({ where: { menaraId: { in: newNumber }, expiresAt: { gt: now } }, data: { expiresAt: now } })
 
       const ended = await tx.pegawaiLink.findMany({
         where: { menaraId: { in: wereAllowed.map((l) => l.menaraId) }, pegawai: refused },
@@ -93,7 +109,11 @@ export async function syncMenara(db: Db, config: MenaraConfig): Promise<{ total:
       await tx.session.deleteMany({ where: { user: { link: { pegawai: refused } } } })
 
       const oldest = new Date(now.getTime() - NEVER_LINKED_DAYS * 24 * 60 * 60 * 1000)
-      await tx.user.deleteMany({ where: { link: null, createdAt: { lt: oldest } } })
+      // Their requests go with them, and those still count for the limits of today.
+      const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000)
+      await tx.user.deleteMany({
+        where: { link: null, createdAt: { lt: oldest }, linkCodes: { none: { createdAt: { gt: yesterday } } } },
+      })
       for (const expired of [tx.session, tx.verification, tx.oauthAccessToken] as { deleteMany(args: object): Promise<unknown> }[])
         await expired.deleteMany({ where: { expiresAt: { lt: now } } })
 

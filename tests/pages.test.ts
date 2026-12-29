@@ -37,6 +37,8 @@ async function person(google: string, viewport = { width: 390, height: 780 }) {
   return { context, page }
 }
 async function look(page: Page, name: string) {
+  // A button that has just become usable is still fading in, with too little contrast.
+  await page.waitForFunction(() => !document.querySelector('button:disabled') && !document.getAnimations().length)
   const { violations } = await new AxeBuilder({ page }).analyze()
   expect(violations.map((v) => `${name}: ${v.id} ${v.nodes[0]?.target}`)).toEqual([])
   if (process.env.SCREENSHOTS) await page.screenshot({ path: `${process.env.SCREENSHOTS}/${name}.png`, fullPage: true })
@@ -108,4 +110,5 @@ test.skipIf(!BUILT)('without an app, refused, and not an admin', async () => {
 
   await page.goto(`${ACCOUNTS}/gagal?error=account_not_linked`)
   await look(page, 'gagal')
+  expect((await page.goto(`${ACCOUNTS}/gagal?error=constructor`))?.status()).toBe(200)
 }, 40_000)

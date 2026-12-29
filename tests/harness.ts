@@ -43,7 +43,7 @@ export async function eventually<T>(check: () => T | Promise<T>): Promise<NonNul
 export const codeFor = (nomorHp: string) => eventually(() => codes(nomorHp).at(-1))
 
 /** What Menara answers. */
-export const menara = { people: [] as object[], total: undefined as number | undefined, status: 200, requests: 0 }
+export const menara = { people: [] as object[], total: undefined as number | undefined, status: 200, requests: 0, endless: false }
 
 function fakeNewReminder(request: Request) {
   return request.json().then((body: { recipient: { phone: string }; message: string; idempotencyKey: string; sensitive: boolean }) => {
@@ -58,13 +58,13 @@ function fakeMenara(request: Request) {
   if (request.headers.get('authorization') !== 'Bearer menara-key') return new Response(null, { status: 401 })
   if (menara.status !== 200) return new Response(null, { status: menara.status })
   const after = new URL(request.url).searchParams.get('afterId')
-  const from = after ? menara.people.findIndex((p) => (p as { id: string }).id === after) + 1 : 0
+  const from = after && !menara.endless ? menara.people.findIndex((p) => (p as { id: string }).id === after) + 1 : 0
   const data = menara.people.slice(from, from + 2)
   return Response.json({
     success: true, data, snapshotCursor: '1', cursor: '1', page: 1, limit: 2,
     nextAfterId: (data.at(-1) as { id: string } | undefined)?.id ?? null,
     total: menara.total ?? menara.people.length,
-    hasMore: from + 2 < menara.people.length,
+    hasMore: menara.endless || from + 2 < menara.people.length,
   })
 }
 
@@ -247,6 +247,8 @@ export class Browser {
     const response = await fetch(url, { ...init, headers, redirect: 'manual' })
     for (const line of response.headers.getSetCookie()) {
       const cookie = Bun.Cookie.parse(line)
+      // What a real browser does with this prefix.
+      if (cookie.name.startsWith('__Host-') && !(cookie.secure && cookie.path === '/' && !cookie.domain)) continue
       const gone = cookie.maxAge === 0 || (cookie.expires && +new Date(cookie.expires) < Date.now())
       if (gone || !cookie.value) jar.delete(cookie.name)
       // Raw text, because the server compares the encoded signature.

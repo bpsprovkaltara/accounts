@@ -19,6 +19,7 @@ if (command === 'admin' && args.length === 1) {
 } else if (command === 'app' && args.length === 4) {
   const [clientId, name, redirectUri, logoutUri] = args as [string, string, string, string]
   const secret = await saveApp(auth, { clientId, name, redirectUris: [redirectUri], logoutUris: [logoutUri] })
+  await audit(db, 'app_saved', { detail: clientId })
   console.log(`Client ID: ${clientId}\nClient secret (shown once): ${secret}`)
 } else {
   console.error(USAGE)

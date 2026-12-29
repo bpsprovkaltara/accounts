@@ -37,7 +37,8 @@ The secret is shown once. Running it again gives the app a new secret and stops 
 ## Routine work
 
 - **Menara sync** runs inside the server every 5 minutes. It loads everyone, so there is nothing to repair
-  after a problem: the next run is complete again.
+  after a problem: the next run is complete again. It refuses an answer that misses more than half of the
+  pegawai. If that is ever correct, set `deleted` for them in the database first.
 - **Uptime check** on `/api/health`: it turns 503 when the Menara copy is older than 30 minutes. Logins keep
   working then, but status changes arrive late.
 - **Better Auth updates** within a few days of a security release. Compare the schema
@@ -54,7 +55,8 @@ The admin page shows why a code was not sent.
 | nomor WhatsApp dipakai dua pegawai, NIP dipakai dua pegawai | Correct it in Menara |
 | nomor belum dikenal New Reminder | Wait for its Menara sync (10 minutes) |
 | sudah terhubung dengan akun lain | Check who it is, then "Reset akun" |
-| sudah 3 kode dalam satu jam | Wait an hour |
+| sudah 3 kode dalam satu jam | Wait an hour. If the person did not ask themselves, somebody else is using their NIP; the entries show that Google account partly |
+| sudah 100 kode dalam satu jam untuk semua pegawai | Somebody may be guessing: look for many "Kode dikirim" and "Kode salah 5 kali" entries |
 | New Reminder tidak bisa dihubungi, 5xx | Check New Reminder |
 
 "Reset akun" removes the Google account and its session here. An app that is already open stays open for up
