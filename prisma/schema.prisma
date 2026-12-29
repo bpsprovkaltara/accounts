@@ -1,0 +1,342 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---- Ours ----
+
+/// Copy of the Menara fields the login needs. Only the Menara sync writes it.
+model Pegawai {
+  menaraId    String       @id @map("menara_id")
+  /// Not unique: one duplicate in Menara must not stop the sync. The lookup refuses a NIP held by two people.
+  nip         String
+  namaLengkap String       @map("nama_lengkap")
+  /// Digits only, starting with 62.
+  nomorHp     String?      @map("nomor_hp")
+  status      String
+  deleted     Boolean      @default(false)
+  syncedAt    DateTime     @default(now()) @map("synced_at") @db.Timestamptz
+  link        PegawaiLink?
+  admin       Admin?
+
+  @@index([nip])
+  @@index([nomorHp])
+  @@map("pegawai")
+}
+
+/// One login account per pegawai and one pegawai per login account. Never a field on User: those can be sent by the browser.
+model PegawaiLink {
+  userId    String   @id @map("user_id")
+  menaraId  String   @unique @map("menara_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pegawai   Pegawai  @relation(fields: [menaraId], references: [menaraId], onDelete: Restrict)
+
+  @@map("pegawai_link")
+}
+
+/// One row per request, also when no code was sent, so requests can be counted per hour.
+model LinkCode {
+  id        String    @id @default(uuid())
+  userId    String    @map("user_id")
+  ip        String?
+  menaraId  String?   @map("menara_id")
+  codeHash  String?   @map("code_hash")
+  expiresAt DateTime? @map("expires_at") @db.Timestamptz
+  attempts  Int       @default(0)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([menaraId, createdAt])
+  @@index([ip, createdAt])
+  @@map("link_code")
+}
+
+model Admin {
+  menaraId  String   @id @map("menara_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  pegawai   Pegawai  @relation(fields: [menaraId], references: [menaraId], onDelete: Restrict)
+
+  @@map("admin")
+}
+
+/// Who did what to whom. No relations, so entries outlive the accounts they are about.
+model AuditLog {
+  id       BigInt   @id @default(autoincrement())
+  at       DateTime @default(now()) @db.Timestamptz
+  action   String
+  /// Menara ID of the person who did it; empty for the server itself.
+  actorId  String?  @map("actor_id")
+  /// Menara ID of the person it is about.
+  menaraId String?  @map("menara_id")
+  detail   String?
+
+  @@index([at])
+  @@map("audit_log")
+}
+
+/// Always one row.
+model SyncState {
+  id            Int      @id @default(1)
+  lastSuccessAt DateTime @map("last_success_at") @db.Timestamptz
+
+  @@map("sync_state")
+}
+
+// ---- Better Auth 1.7.32. Compare with getAuthTables() after an upgrade (tests/unit/schema.test.ts). ----
+
+model User {
+  id                 String              @id
+  name               String
+  email              String              @unique
+  emailVerified      Boolean             @default(false)
+  image              String?
+  createdAt          DateTime            @default(now()) @db.Timestamptz
+  updatedAt          DateTime            @updatedAt @db.Timestamptz
+  sessions           Session[]
+  accounts           Account[]
+  oauthClients       OauthClient[]
+  oauthRefreshTokens OauthRefreshToken[]
+  oauthAccessTokens  OauthAccessToken[]
+  oauthConsents      OauthConsent[]
+  link               PegawaiLink?
+  linkCodes          LinkCode[]
+
+  @@map("user")
+}
+
+model Session {
+  id                 String              @id
+  expiresAt          DateTime            @db.Timestamptz
+  token              String              @unique
+  createdAt          DateTime            @default(now()) @db.Timestamptz
+  updatedAt          DateTime            @updatedAt @db.Timestamptz
+  ipAddress          String?
+  userAgent          String?
+  userId             String
+  user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  oauthRefreshTokens OauthRefreshToken[]
+  oauthAccessTokens  OauthAccessToken[]
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime? @db.Timestamptz
+  refreshTokenExpiresAt DateTime? @db.Timestamptz
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @db.Timestamptz
+  updatedAt             DateTime  @updatedAt @db.Timestamptz
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// One Google account belongs to one user, and one user has one Google account.
+  @@unique([providerId, accountId])
+  @@unique([userId, providerId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime @db.Timestamptz
+  createdAt  DateTime @default(now()) @db.Timestamptz
+  updatedAt  DateTime @updatedAt @db.Timestamptz
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+model Jwks {
+  id         String    @id
+  publicKey  String
+  privateKey String
+  createdAt  DateTime  @db.Timestamptz
+  expiresAt  DateTime? @db.Timestamptz
+  alg        String?
+  crv        String?
+
+  @@map("jwks")
+}
+
+model OauthClient {
+  id                               String                @id
+  clientId                         String                @unique
+  clientSecret                     String?
+  clientDiscoveryId                String?
+  disabled                         Boolean?              @default(false)
+  skipConsent                      Boolean?
+  enableEndSession                 Boolean?
+  subjectType                      String?
+  scopes                           String[]
+  clientCredentialsScopes          String[]
+  userId                           String?
+  createdAt                        DateTime?             @db.Timestamptz
+  updatedAt                        DateTime?             @db.Timestamptz
+  name                             String?
+  uri                              String?
+  icon                             String?
+  contacts                         String[]
+  tos                              String?
+  policy                           String?
+  softwareId                       String?
+  softwareVersion                  String?
+  softwareStatement                String?
+  redirectUris                     String[]
+  postLogoutRedirectUris           String[]
+  backchannelLogoutUri             String?
+  backchannelLogoutSessionRequired Boolean?
+  tokenEndpointAuthMethod          String?
+  applicationType                  String?
+  jwks                             String?
+  jwksUri                          String?
+  grantTypes                       String[]
+  responseTypes                    String[]
+  requirePKCE                      Boolean?
+  dpopBoundAccessTokens            Boolean?
+  referenceId                      String?
+  metadata                         Json?
+  user                             User?                 @relation(fields: [userId], references: [id], onDelete: SetNull)
+  oauthClientResources             OauthClientResource[]
+  oauthRefreshTokens               OauthRefreshToken[]
+  oauthAccessTokens                OauthAccessToken[]
+  oauthConsents                    OauthConsent[]
+
+  @@index([userId])
+  @@map("oauthClient")
+}
+
+model OauthResource {
+  id                            String                @id
+  identifier                    String                @unique
+  name                          String
+  accessTokenTtl                Int?
+  refreshTokenTtl               Int?
+  signingAlgorithm              String?
+  signingKeyId                  String?
+  allowedScopes                 String[]
+  customClaims                  Json?
+  dpopBoundAccessTokensRequired Boolean?
+  disabled                      Boolean?              @default(false)
+  createdAt                     DateTime?             @db.Timestamptz
+  updatedAt                     DateTime?             @db.Timestamptz
+  policyVersion                 Int?
+  metadata                      Json?
+  oauthClientResources          OauthClientResource[]
+
+  @@map("oauthResource")
+}
+
+model OauthClientResource {
+  id         String        @id
+  clientId   String
+  resourceId String
+  metadata   Json?
+  createdAt  DateTime?     @db.Timestamptz
+  client     OauthClient   @relation(fields: [clientId], references: [clientId], onDelete: Cascade)
+  resource   OauthResource @relation(fields: [resourceId], references: [identifier], onDelete: Cascade)
+
+  @@index([clientId])
+  @@index([resourceId])
+  @@map("oauthClientResource")
+}
+
+model OauthRefreshToken {
+  id                      String             @id
+  token                   String             @unique
+  clientId                String
+  sessionId               String?
+  userId                  String
+  referenceId             String?
+  authorizationCodeId     String?
+  resources               String[]
+  requestedUserInfoClaims String[]
+  expiresAt               DateTime           @db.Timestamptz
+  createdAt               DateTime           @db.Timestamptz
+  revoked                 DateTime?          @db.Timestamptz
+  rotatedAt               DateTime?          @db.Timestamptz
+  rotationReplayResponse  String?
+  rotationReplayExpiresAt DateTime?          @db.Timestamptz
+  authTime                DateTime?          @db.Timestamptz
+  confirmation            Json?
+  scopes                  String[]
+  client                  OauthClient        @relation(fields: [clientId], references: [clientId], onDelete: Cascade)
+  session                 Session?           @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  user                    User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  oauthAccessTokens       OauthAccessToken[]
+
+  @@index([clientId])
+  @@index([sessionId])
+  @@index([userId])
+  @@index([authorizationCodeId])
+  @@map("oauthRefreshToken")
+}
+
+model OauthAccessToken {
+  id                      String             @id
+  token                   String             @unique
+  clientId                String
+  sessionId               String?
+  userId                  String?
+  referenceId             String?
+  authorizationCodeId     String?
+  resources               String[]
+  requestedUserInfoClaims String[]
+  refreshId               String?
+  expiresAt               DateTime           @db.Timestamptz
+  createdAt               DateTime           @db.Timestamptz
+  revoked                 DateTime?          @db.Timestamptz
+  confirmation            Json?
+  scopes                  String[]
+  client                  OauthClient        @relation(fields: [clientId], references: [clientId], onDelete: Cascade)
+  session                 Session?           @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  user                    User?              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refresh                 OauthRefreshToken? @relation(fields: [refreshId], references: [id], onDelete: Cascade)
+
+  @@index([clientId])
+  @@index([sessionId])
+  @@index([userId])
+  @@index([authorizationCodeId])
+  @@index([refreshId])
+  @@map("oauthAccessToken")
+}
+
+model OauthConsent {
+  id                      String      @id
+  clientId                String
+  userId                  String?
+  referenceId             String?
+  resources               String[]
+  requestedUserInfoClaims String[]
+  scopes                  String[]
+  createdAt               DateTime    @db.Timestamptz
+  updatedAt               DateTime    @db.Timestamptz
+  client                  OauthClient @relation(fields: [clientId], references: [clientId], onDelete: Cascade)
+  user                    User?       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([clientId])
+  @@index([userId])
+  @@map("oauthConsent")
+}
+
+model OauthClientAssertion {
+  id        String   @id
+  expiresAt DateTime @db.Timestamptz
+
+  @@map("oauthClientAssertion")
+}
