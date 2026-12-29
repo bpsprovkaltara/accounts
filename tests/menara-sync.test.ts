@@ -1,0 +1,98 @@
+import { afterAll, beforeAll, beforeEach, expect, test } from 'bun:test'
+import { normalizePhone, syncIsFresh, syncMenara } from '@/menara-sync'
+import { menara, outside, startAll } from './harness'
+
+let sys: Awaited<ReturnType<typeof startAll>>
+beforeAll(async () => void (sys = await startAll()))
+afterAll(() => sys.stop())
+
+const ID = { ani: '00000000-0000-4000-8000-000000000001', budi: '00000000-0000-4000-8000-000000000002', citra: '00000000-0000-4000-8000-000000000003' }
+const person = (name: keyof typeof ID, extra: object = {}) => ({
+  id: ID[name], nip: `19900101201501200${Object.keys(ID).indexOf(name)}`, namaLengkap: name, nomorHp: '0811-0000-0001',
+  status: 'AKTIF', deleted: false, alamat: 'a field we do not know', ...extra,
+})
+const sync = () => syncMenara(sys.db, outside)
+const row = (name: keyof typeof ID) => sys.db.pegawai.findUniqueOrThrow({ where: { menaraId: ID[name] } })
+
+beforeEach(async () => {
+  await sys.db.user.deleteMany()
+  await sys.db.auditLog.deleteMany()
+  await sys.db.pegawai.deleteMany()
+  await sys.db.syncState.deleteMany()
+  Object.assign(menara, { people: [person('ani'), person('budi'), person('citra')], total: undefined, status: 200, requests: 0 })
+})
+
+test('loads every page and stores numbers in one form', async () => {
+  expect(await syncIsFresh(sys.db)).toBe(false)
+  expect(await sync()).toEqual({ total: 3, ended: 0 })
+  expect(menara.requests).toBe(2)
+  expect(await row('citra')).toMatchObject({ namaLengkap: 'citra', nomorHp: '6281100000001', deleted: false })
+  expect(await syncIsFresh(sys.db)).toBe(true)
+})
+
+test('a number: absent keeps ours, null clears it, nonsense is not used', async () => {
+  await sync()
+  menara.people = [person('ani', { nomorHp: undefined }), person('budi', { nomorHp: null }), person('citra', { nomorHp: '021 555' })]
+  await sync()
+  expect([(await row('ani')).nomorHp, (await row('budi')).nomorHp, (await row('citra')).nomorHp]).toEqual(['6281100000001', null, null])
+  expect(['+62 811-0000-0001', '081100000001', '6281100000001'].map(normalizePhone)).toEqual(Array(3).fill('6281100000001'))
+})
+
+test('losing access ends the login, for a status and for someone who is gone; CUTI stays', async () => {
+  await sync()
+  for (const name of ['ani', 'budi', 'citra'] as const) await sys.person(name, ID[name])
+  menara.people = [person('ani', { status: 'PINDAH' }), person('citra', { status: 'CUTI' })]
+  expect(await sync()).toEqual({ total: 2, ended: 2 })
+  expect((await sys.db.session.findMany()).map((s) => s.userId)).toEqual(['citra'])
+  expect((await row('budi')).deleted).toBe(true)
+  expect((await sys.db.auditLog.findMany()).map((a) => a.detail).sort()).toEqual(['PINDAH', 'deleted'])
+  await sync() // recorded once
+  expect(await sys.db.auditLog.count()).toBe(2)
+
+  menara.people = [person('ani'), person('budi'), person('citra')]
+  await sync() // back again: the link is still there
+  expect((await row('budi')).deleted).toBe(false)
+  expect(await sys.db.pegawaiLink.count()).toBe(3)
+})
+
+test('an empty, short, broken or refused answer changes nothing', async () => {
+  await sync()
+  await sys.person('ani', ID.ani)
+  const cases = [
+    { people: [] },
+    { total: 4 },
+    { people: [person('ani', { status: 'PINDAH' }), person('budi', { nip: '123' })] },
+    { status: 500 },
+  ]
+  for (const change of cases) {
+    Object.assign(menara, { people: [person('ani', { status: 'PINDAH' })], total: undefined, status: 200 }, change)
+    await expect(sync()).rejects.toThrow('Menara')
+    expect((await row('ani')).status).toBe('AKTIF')
+    expect(await sys.db.session.count()).toBe(1)
+  }
+})
+
+test('an error never quotes personal data', async () => {
+  menara.people = [person('ani', { nip: 'rahasia' })]
+  await expect(sync()).rejects.toThrow(/^Menara answer is not valid: data\.0\.nip$/)
+})
+
+test('two people with the same NIP or number do not stop the sync', async () => {
+  menara.people = [person('ani', { nip: '199001012015012001' }), person('budi', { nip: '199001012015012001' })]
+  expect((await sync()).total).toBe(2)
+})
+
+test('accounts that never linked are removed after 7 days, linked ones stay', async () => {
+  await sync()
+  await sys.person('ani', ID.ani)
+  await sys.person('lama')
+  await sys.person('baru')
+  await sys.db.user.updateMany({ where: { id: { in: ['ani', 'lama'] } }, data: { createdAt: new Date(Date.now() - 8 * 86_400_000) } })
+  await sync()
+  expect((await sys.db.user.findMany()).map((u) => u.id).sort()).toEqual(['ani', 'baru'])
+})
+
+test('two syncs at the same time wait for each other', async () => {
+  expect(await Promise.all([sync(), sync()])).toHaveLength(2)
+  expect(await sys.db.pegawai.count()).toBe(3)
+})
