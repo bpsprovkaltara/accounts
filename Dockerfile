@@ -17,8 +17,8 @@ FROM base AS runner
 ENV NODE_ENV=production PORT=3010 HOSTNAME=0.0.0.0
 # The Prisma command from the lockfile, for the migrations at the start.
 COPY --from=deps /app/node_modules /opt/prisma/node_modules
-COPY --from=builder --chown=bun:bun /app/.next/standalone ./
-COPY --from=builder /app/dist/cli.js ./cli.js
+COPY --from=builder /app/dist/client ./client
+COPY --from=builder /app/dist/server.js /app/dist/cli.js ./
 COPY --from=builder /app/prisma ./prisma
 COPY prisma.config.docker.mjs ./prisma.config.mjs
 COPY docker-entrypoint.sh ./docker-entrypoint.sh

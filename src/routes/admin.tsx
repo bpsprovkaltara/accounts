@@ -1,12 +1,11 @@
-import { notFound } from 'next/navigation'
-import { adminId, recentAudit } from '@/admin'
-import { syncIsFresh } from '@/menara-sync'
-import { server } from '@/server'
-import { currentUser } from '@/session'
+import { createFileRoute } from '@tanstack/react-router'
+import { People } from '@/components/people'
+import { adminPage } from '@/functions'
 import { Alert, AlertDescription } from '@/ui/alert'
 import { Card } from '@/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/table'
-import { People } from './people'
+
+export const Route = createFileRoute('/admin')({ loader: () => adminPage(), component: Admin })
 
 const LABEL: Record<string, string> = {
   code_sent: 'Kode dikirim',
@@ -31,14 +30,9 @@ const REASON: Record<string, string> = {
   '400 unknown_user': 'nomor belum dikenal New Reminder',
   new_reminder_unreachable: 'New Reminder tidak bisa dihubungi',
 }
-const time = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Makassar' })
 
-export default async function Admin() {
-  const user = await currentUser()
-  const { db } = server()
-  const me = user && (await adminId(db, user.id))
-  if (!me) notFound()
-  const [log, fresh] = await Promise.all([recentAudit(db, user.id), syncIsFresh(db)])
+function Admin() {
+  const { me, fresh, log } = Route.useLoaderData()
   return (
     <main className="mx-auto w-full max-w-5xl space-y-8 px-4 py-8">
       <h1 className="text-2xl font-semibold text-content-primary">Admin Accounts</h1>
@@ -60,7 +54,7 @@ export default async function Admin() {
             <TableBody>
               {log.map((entry) => (
                 <TableRow key={entry.id}>
-                  <TableCell className="px-4 tabular-nums">{time.format(entry.at)}</TableCell>
+                  <TableCell className="px-4 tabular-nums">{entry.at}</TableCell>
                   <TableCell>{LABEL[entry.action] ?? entry.action}</TableCell>
                   <TableCell>{entry.tentang ?? '–'}</TableCell>
                   <TableCell>{entry.oleh ?? 'Sistem'}</TableCell>

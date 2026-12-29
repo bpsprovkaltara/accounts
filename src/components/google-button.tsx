@@ -1,8 +1,6 @@
-'use client'
-
 import { useState } from 'react'
-import { post } from '../post'
-import { useReady } from '../use-ready'
+import { post } from './post'
+import { useReady } from './use-ready'
 import { Alert, AlertDescription } from '@/ui/alert'
 import { Button } from '@/ui/button'
 

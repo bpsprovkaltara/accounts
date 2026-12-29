@@ -20,5 +20,5 @@ function createServer() {
 
 const shared = globalThis as { accountsServer?: ReturnType<typeof createServer> }
 
-/** Built on first use: `next build` loads the routes without any settings. */
+/** Built on first use, so importing this file needs no settings. */
 export const server = () => (shared.accountsServer ??= createServer())

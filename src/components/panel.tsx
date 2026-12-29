@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { Link } from '@tanstack/react-router'
 import { Card } from '@/ui/card'
 
 /** The one card every page of the login shows. */
@@ -14,7 +14,7 @@ export function Panel({ title, children }: { title: string; children: React.Reac
         {children}
       </Card>
       <footer className="text-center text-body-sm text-content-secondary">
-        <Link href="/privasi" className="underline">Kebijakan privasi</Link>
+        <Link to="/privasi" className="underline">Kebijakan privasi</Link>
       </footer>
     </main>
   )

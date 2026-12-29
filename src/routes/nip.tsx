@@ -1,25 +1,25 @@
-import Link from 'next/link'
-import { linkState } from '@/pegawai'
-import { server } from '@/server'
-import { currentUser } from '@/session'
+import { Link, createFileRoute } from '@tanstack/react-router'
+import { Continue, NipForm } from '@/components/nip-form'
+import { Panel } from '@/components/panel'
+import { SwitchAccount } from '@/components/switch-account'
+import { nipPage } from '@/functions'
 import { buttonVariants } from '@/ui/button-variants'
-import { Panel } from '../panel'
-import { SwitchAccount } from '../switch-account'
-import { Continue, NipForm } from './nip-form'
 
-export default async function Nip() {
-  const user = await currentUser()
+export const Route = createFileRoute('/nip')({ loader: () => nipPage(), component: Nip })
+
+function Nip() {
+  const user = Route.useLoaderData()
   if (!user)
     return (
       <Panel title="Silakan masuk dulu">
         <p className="text-body-sm text-content-secondary">Sesi Anda sudah berakhir. Buka lagi aplikasinya, lalu tekan Masuk.</p>
-        <Link href="/masuk" className={buttonVariants({ variant: 'tertiary', size: 'lg', className: 'w-full' })}>
+        <Link to="/masuk" className={buttonVariants({ variant: 'tertiary', size: 'lg', className: 'w-full' })}>
           Ke halaman masuk
         </Link>
       </Panel>
     )
 
-  const { state } = await linkState(server().db, user.id)
+  const { state } = user
   if (state === 'refused')
     return (
       <Panel title="Akses ditutup">

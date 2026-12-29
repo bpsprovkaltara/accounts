@@ -78,7 +78,27 @@ test.skipIf(!BUILT)('first login from an app: Google, NIP, wrong code, right cod
   await page.getByRole('link', { name: 'Halaman admin' }).click()
   await page.getByText('Akun terhubung').waitFor()
   await page.getByLabel('Cari pegawai').fill('contoh')
-  await page.getByRole('button', { name: 'Cari' }).click()
+  const [asked] = await Promise.all([
+    page.waitForRequest((r) => r.method() === 'POST'),
+    page.getByRole('button', { name: 'Cari' }).click(),
+  ])
+  // The same call again: from another website, and from someone who is not logged in.
+  const again = async (from: BrowserContext, headers: Record<string, string>) => {
+    const own = await asked.allHeaders()
+    delete own.cookie // each context sends its own
+    delete own['sec-fetch-site'] // older browsers do not send it
+    const r = await from.request.post(asked.url(), { headers: { ...own, ...headers }, data: asked.postData()! })
+    return { status: r.status(), body: await r.text() }
+  }
+  expect(await again(context, {})).toMatchObject({ status: 200, body: expect.stringContaining('Budi Contoh') })
+  expect((await again(context, { origin: 'https://evil.example', 'sec-fetch-site': 'cross-site' })).status).toBe(403)
+  expect((await again(context, { origin: 'https://evil.example' })).status).toBe(403)
+  // Behind a proxy the server sees another address than the browser: only PUBLIC_URL counts.
+  expect((await again(context, { host: 'proxy.example' })).status).toBe(200)
+  expect((await again(context, { host: 'evil.example', origin: 'http://evil.example' })).status).toBe(403)
+  const { body: stranger } = await again((await person('google-siapa-saja')).context, {})
+  expect(stranger).toContain('Internal error')
+  expect(stranger).not.toMatch(/Not an admin|Contoh/)
   await page.getByRole('button', { name: 'Jadikan admin' }).click()
   await page.getByText('Jadikan Budi Contoh admin?').waitFor()
   await look(page, 'admin')
@@ -120,4 +140,44 @@ test.skipIf(!BUILT)('without an app, refused, and not an admin', async () => {
   await page.goto(`${ACCOUNTS}/gagal?error=account_not_linked`)
   await look(page, 'gagal')
   expect((await page.goto(`${ACCOUNTS}/gagal?error=constructor`))?.status()).toBe(200)
+}, 40_000)
+
+test.skipIf(!BUILT)('every answer has the security headers, and no cache keeps a personal page', async () => {
+  const css = /href="(\/[^"]+\.css)"/.exec(await (await fetch(`${ACCOUNTS}/masuk`)).text())![1]!
+  const expected: [string, number, RegExp?][] = [
+    ['/', 307, /no-store/],
+    ['/nip', 200, /no-store/],
+    ['/admin', 404, /no-store/],
+    ['/tidak-ada', 404, /no-store/],
+    ['/masuk', 200],
+    ['/api/auth/jwks', 200],
+    ['/api/auth/link-social', 404],
+    [css, 200, /immutable/],
+  ]
+  for (const [path, status, cache = /^/] of expected) {
+    const { headers, status: got } = await fetch(`${ACCOUNTS}${path}`, { redirect: 'manual' })
+    expect([path, got]).toEqual([path, status])
+    expect(headers.get('cache-control') ?? '').toMatch(cache)
+    expect(headers.get('content-security-policy')).toBe("frame-ancestors 'none'; base-uri 'none'; object-src 'none'")
+    expect(headers.get('strict-transport-security')).toBe('max-age=31536000')
+    expect(headers.get('x-content-type-options')).toBe('nosniff')
+    expect(headers.get('referrer-policy')).toBe('same-origin')
+  }
+})
+
+test.skipIf(!BUILT)('odd requests get a plain refusal, not a page or details', async () => {
+  for (const method of ['POST', 'OPTIONS']) expect((await fetch(`${ACCOUNTS}/api/health`, { method })).status).toBe(404)
+  const r = await fetch(`${ACCOUNTS}/masuk`, { headers: { host: 'a b' } })
+  expect([r.status, r.headers.get('x-content-type-options')]).toEqual([500, 'nosniff'])
+})
+
+test.skipIf(!BUILT)('the address of a login page stays exactly as the server signed it', async () => {
+  const { page } = await person('google-siapa-saja')
+  const query = 'state=007&n=1.0&scope=openid+profile&x=%7E%20&r=a&r=b&j=%7B%20%22b%22%3A1%7D&kosong=&sig=a%2Bb%2F%3D'
+  for (const path of ['/masuk', '/nip', '/masuk/', '/nip/']) {
+    const response = await page.goto(`${ACCOUNTS}${path}?${query}`)
+    expect(response?.request().redirectedFrom()).toBeNull()
+    await page.waitForLoadState('networkidle')
+    expect(await page.evaluate(() => window.location.search)).toBe(`?${query}`)
+  }
 }, 40_000)

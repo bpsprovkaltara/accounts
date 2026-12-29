@@ -1,8 +1,10 @@
-import type { Metadata } from 'next'
-import Link from 'next/link'
-import { Panel } from '../panel'
+import { Link, createFileRoute } from '@tanstack/react-router'
+import { Panel } from '@/components/panel'
 
-export const metadata: Metadata = { title: 'Kebijakan privasi · Accounts BPS Provinsi Kalimantan Utara' }
+export const Route = createFileRoute('/privasi')({
+  head: () => ({ meta: [{ title: 'Kebijakan privasi · Accounts BPS Provinsi Kalimantan Utara' }] }),
+  component: Privasi,
+})
 
 // A public promise, also shown to Google. Change it together with what the server stores or shares.
 const PARTS: { title: string; text?: string; points?: string[] }[] = [
@@ -41,7 +43,7 @@ const PARTS: { title: string; text?: string; points?: string[] }[] = [
   },
 ]
 
-export default function Privasi() {
+function Privasi() {
   return (
     <Panel title="Kebijakan privasi">
       {PARTS.map(({ title, text, points }) => (
@@ -52,7 +54,7 @@ export default function Privasi() {
         </section>
       ))}
       <p className="text-body-sm text-content-secondary">Berlaku sejak 29 Desember 2026.</p>
-      <Link href="/masuk" className="text-body-sm text-content-primary underline">Ke halaman masuk</Link>
+      <Link to="/masuk" className="text-body-sm text-content-primary underline">Ke halaman masuk</Link>
     </Panel>
   )
 }

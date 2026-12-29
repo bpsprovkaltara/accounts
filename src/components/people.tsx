@@ -1,13 +1,12 @@
-'use client'
-
+import { useRouter } from '@tanstack/react-router'
 import { useState, useTransition } from 'react'
+import { type Change, change, search } from '@/functions'
 import { Alert, AlertDescription } from '@/ui/alert'
 import { Badge } from '@/ui/badge'
 import { Button } from '@/ui/button'
 import { Card } from '@/ui/card'
 import { Input } from '@/ui/input'
 import { Label } from '@/ui/label'
-import { type Change, change, search } from './actions'
 
 type Person = Awaited<ReturnType<typeof search>>[number]
 
@@ -18,6 +17,7 @@ const QUESTION: Record<Change, (nama: string) => string> = {
 }
 
 export function People({ me }: { me: string }) {
+  const router = useRouter()
   const [text, setText] = useState('')
   const [found, setFound] = useState<Person[] | null>(null)
   const [asked, setAsked] = useState<{ what: Change; person: Person } | null>(null)
@@ -33,13 +33,14 @@ export function People({ me }: { me: string }) {
         setFailed(true)
       }
     })
-  const find = () => run(async () => setFound(await search(text)))
+  const find = () => run(async () => setFound(await search({ data: text })))
   const confirm = () =>
     run(async () => {
       if (!asked) return
-      await change(asked.what, asked.person.menaraId)
+      await change({ data: { what: asked.what, menaraId: asked.person.menaraId } })
       setAsked(null)
-      setFound(await search(text))
+      await router.invalidate() // the list of events
+      setFound(await search({ data: text }))
     })
 
   return (

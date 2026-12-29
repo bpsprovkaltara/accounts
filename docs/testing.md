@@ -16,5 +16,6 @@ send a real WhatsApp message.
 `SCREENSHOTS=<folder> bun run test:built` keeps pictures of the pages. The first time, install the browser
 with `bunx playwright install chromium`.
 
-Run the built tests for every change to addresses, headers or Next.js: it changes some addresses before our
-code sees them.
+Run the built tests for every change to addresses, headers, the build or TanStack Start: only the built server
+shows how these work together. A second copy of Better Auth in the bundle, for example, breaks the way back to
+the app and nothing else.
