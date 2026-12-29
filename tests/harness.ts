@@ -77,6 +77,7 @@ export const outside = {
 }
 
 export async function startAll() {
+  if (!/^[a-z0-9_]+_test$/.test(DB)) throw new Error(`${DB} is not a test database`) // it is dropped below
   const admin = new Client({ connectionString: dbUrl('postgres') })
   await admin.connect()
   await admin.query(`DROP DATABASE IF EXISTS ${DB} WITH (FORCE)`)

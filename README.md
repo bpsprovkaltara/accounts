@@ -27,7 +27,7 @@ bunx prisma migrate dev
 bun run dev                 # http://localhost:3010
 ```
 
-`bun run check` runs lint, types and the tests. See [testing](docs/testing.md).
+`bun run check` runs lint, types and the unit tests; `bun run test` runs all tests of the server code. See [testing](docs/testing.md).
 
 ## Documentation
 

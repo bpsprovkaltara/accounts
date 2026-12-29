@@ -42,7 +42,7 @@ The secret is shown once. Running it again gives the app a new secret and stops 
 - **Uptime check** on `/api/health`: it turns 503 when the Menara copy is older than 30 minutes. Logins keep
   working then, but status changes arrive late.
 - **Better Auth updates** within a few days of a security release. Compare the schema
-  (`tests/schema.test.ts` does) and run `bun run test:built`.
+  (`tests/unit/schema.test.ts` does) and run `bun run test:built`.
 - **Backups**: this database and `AUTH_SECRET`, stored in different places.
 
 ## When someone cannot link

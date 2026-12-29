@@ -22,6 +22,12 @@ export default defineConfig([
   },
   {
     files: ['tests/**'],
-    rules: { '@typescript-eslint/no-unnecessary-condition': 'off', '@typescript-eslint/no-unnecessary-type-assertion': 'off' },
+    rules: {
+      '@typescript-eslint/no-unnecessary-condition': 'off',
+      '@typescript-eslint/no-unnecessary-type-assertion': 'off',
+      // A focused or skipped test hides others. skipIf(!BUILT) is fine: CI runs those in test:built.
+      'no-restricted-properties': ['error', ...['test', 'it', 'describe'].flatMap((object) =>
+        ['only', 'skip', 'todo'].map((property) => ({ object, property })))],
+    },
   },
 ])
