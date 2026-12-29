@@ -59,7 +59,7 @@ cannot measure them. The server logic itself is close to 100%.
 
 | Metric | Baseline | Threshold | Measured on | Follow-up |
 |---|---|---|---|---|
-| lines | 43.2% | 43 | 29 December 2026 | Reach 80%; no issue yet |
-| functions | 42.0% | 41 | 29 December 2026 | Reach 80%; no issue yet |
+| lines | 43.2% | 43 | 29 December 2026 | [Reach 80%](https://github.com/bpsprovkaltara/accounts/issues/7) |
+| functions | 42.0% | 41 | 29 December 2026 | [Reach 80%](https://github.com/bpsprovkaltara/accounts/issues/7) |
 
 Thresholds only go up.
