@@ -11,4 +11,4 @@ async function GET() {
   )
 }
 
-export const Route = createFileRoute('/api/health')({ server: { handlers: { GET } } })
+export const Route = createFileRoute('/api/health')({ server: { handlers: { GET, ANY: () => new Response('Not found', { status: 404 }) } } })

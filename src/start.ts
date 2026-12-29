@@ -15,6 +15,12 @@ const hideErrors = createMiddleware({ type: 'function' }).server(async ({ next }
 
 export const startInstance = createStart(() => ({
   // Start only adds this one by itself when this file does not exist.
-  requestMiddleware: [createCsrfMiddleware({ filter: ({ handlerType }) => handlerType === 'serverFn' })],
+  requestMiddleware: [
+    createCsrfMiddleware({
+      filter: ({ handlerType }) => handlerType === 'serverFn',
+      // For browsers without `Sec-Fetch-Site`. The address of the request itself is the one behind the proxy.
+      origin: (value) => value === new URL(process.env.PUBLIC_URL!).origin,
+    }),
+  ],
   functionMiddleware: [hideErrors],
 }))

@@ -5,6 +5,8 @@ import { routeTree } from './routeTree.gen'
 export const getRouter = () =>
   createRouter({
     routeTree,
+    // Taking a slash off the end also rewrites the query, and the server checks a signature over it.
+    trailingSlash: 'preserve',
     defaultNotFoundComponent: () => (
       <Panel title="Halaman tidak ditemukan">
         <p className="text-body-sm text-content-secondary">Periksa lagi alamatnya, atau buka lagi aplikasinya.</p>

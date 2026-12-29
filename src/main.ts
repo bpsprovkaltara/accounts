@@ -1,5 +1,6 @@
 import { readdirSync } from 'node:fs'
 import start from '../dist/server/start-entry.js'
+import { logFailure } from './log'
 
 const HEADERS = {
   // shortcut: no script-src, Start's inline scripts would need a nonce. Add one when pages show outside content.
@@ -33,6 +34,11 @@ const http = Bun.serve({
     const response = await answer(request)
     for (const [name, value] of Object.entries(HEADERS)) response.headers.set(name, value)
     return response
+  },
+  // For example a request with a broken Host.
+  error(error) {
+    logFailure('server', error)
+    return new Response('Internal error', { status: 500, headers: HEADERS })
   },
 })
 console.log(`Accounts listens on ${http.url}`)
