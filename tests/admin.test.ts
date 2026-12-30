@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, expect, spyOn, test } from 'bun:test'
 import { addAdmin, adminId, recentAudit, removeAdmin, resetLink, searchPegawai } from '@/admin'
-import { connectedApps } from '@/apps'
+import { connectedApps, saveApp } from '@/apps'
 import { ACCOUNTS, APPS, Browser, startAll } from './harness'
 
 let sys: Awaited<ReturnType<typeof startAll>>
@@ -59,6 +59,23 @@ test('the home page gets the apps that are on, by name, and nothing else about t
     expect(await connectedApps(sys.db)).toEqual(all.slice(1))
   } finally {
     await sys.db.oauthClient.update({ where: { clientId: 'polos' }, data: { disabled: false } })
+  }
+})
+
+test('an app is only saved with its own login page, and an older address still links to it', async () => {
+  const input = { clientId: 'polos', name: 'polos', redirectUris: [`${APPS.polos}/cb`] }
+  const before = await sys.db.oauthClient.findUniqueOrThrow({ where: { clientId: 'polos' } })
+  for (const path of ['/', '/login/', '/login?logged_out=1', '/login?lang=id'])
+    await expect(saveApp(sys.auth, { ...input, logoutUris: [`${APPS.polos}${path}`] })).rejects.toThrow('/login')
+  await expect(saveApp(sys.auth, { ...input, logoutUris: ['https://evil.example/login'] })).rejects.toThrow('/login')
+  expect(await sys.db.oauthClient.findUniqueOrThrow({ where: { clientId: 'polos' } })).toEqual(before)
+
+  const where = { clientId: 'polos' }
+  await sys.db.oauthClient.update({ where, data: { postLogoutRedirectUris: [`${APPS.polos}/`] } })
+  try {
+    expect((await connectedApps(sys.db)).find((app) => app.id === 'polos')?.url).toBe(`${APPS.polos}/login`)
+  } finally {
+    await sys.db.oauthClient.update({ where, data: { postLogoutRedirectUris: before.postLogoutRedirectUris } })
   }
 })
 

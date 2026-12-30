@@ -15,7 +15,7 @@
 8. **Keep one emergency local admin**: a long random password in the password manager, not for daily work,
    every login recorded, tested every three months.
 9. **Only pegawai who are `AKTIF` or `CUTI` and not deleted get in**, at login and whenever the account is
-   checked again. Every other status is refused.
+   checked again. Their account in the app must also exist, be active and not be deleted. Everyone else is refused.
 
 ## Who decides what
 
@@ -73,9 +73,17 @@ already logged in.
   answers: show the login page without an error.
 
 **Auth.js** turns `login_required` and `access_denied` into `/login?error=OAuthCallbackError` and drops the
-destination. Wrap the callback route: read `error` from the query before Auth.js does. An error from Auth.js
-itself (`state`, PKCE or `nonce` wrong or expired; its cookies last 15 minutes, a first login may take 30)
-means: go on if the app already has a valid session, else start again once, else show "login failed".
+destination. Before redirecting, keep the mode (silent, new tab or same tab), the destination, the request ID and
+whether this is a retry in a short-lived `HttpOnly` cookie. The destination must be a path inside the app;
+anything else becomes the app's own start page. Then wrap the callback route:
+
+- **`error` in the query:** handle it before Auth.js does. The normal answers above go to `/login` with the
+  destination. `access_denied` and every other error is a failed login.
+- **An error from Auth.js itself** (`state`, PKCE or `nonce` wrong or expired; its cookies last 15 minutes, a
+  first login may take 30): go on if the app already has a valid session, else start again once with the same
+  mode, destination and request ID, else it is a failed login.
+- **A failed login** in a new tab goes to the page that tells the first tab (below); otherwise to
+  `/login?sso_error=sso_denied` with the destination. A person without access gets `no_access` instead.
 
 ## Login in a new tab
 
@@ -83,10 +91,13 @@ The button on `/login` opens the login in a full new tab (`window.open(url, '_bl
 browser blocks it, continue in the same tab. The new tab ends on a page of the app's own origin that talks to
 the first tab over `BroadcastChannel`, not `window.opener` (Google's `Cross-Origin-Opener-Policy` cuts it).
 
-1. The new tab sends the result with a request ID.
-2. The first tab answers, closes the tab if it still can, and goes to the destination.
-3. The new tab closes itself **only after that answer**. Without one within a second, it goes to the
-   destination itself. If it is still open after closing, it says that the tab may be closed.
+1. The new tab sends the result, success or failure, with its request ID. It also writes it to `localStorage` and
+   removes it at once, for browsers without `BroadcastChannel`; the first tab listens to both.
+2. The first tab answers with the same request ID and closes the tab if it still can. After a success it goes to
+   the destination; after a failure it stays and shows the message.
+3. The new tab closes itself **only after the answer with its own request ID**. Without one within a second, it
+   goes on by itself: to the destination after a success, to `/login?sso_error=…` after a failure. If it is
+   still open after closing, it says that the tab may be closed.
 
 The first tab accepts a success from any request ID (the session is for the whole browser) and a failure only
 for its own.

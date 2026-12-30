@@ -33,8 +33,8 @@ bun cli.js app suaraku Suaraku \
   https://suaraku.example/api/auth/callback/accounts https://suaraku.example/login
 ```
 
-The last address is the app's login page, never `/`: it is the link on the home page, and `/` is a public page in
-some apps. `/login?logged_out=1` on the same origin is registered with it.
+The last address is the app's login page, `/login` on the same origin as the callback; anything else is refused. It
+is the link on the home page, because `/` is a public page in some apps. `/login?logged_out=1` on the same origin is registered with it.
 
 The secret is shown once. Running it again gives the app a new secret and stops the old one, so an app
 registered before this is registered again once and gets its new secret at the same time.
