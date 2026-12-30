@@ -92,7 +92,7 @@ export async function startAll() {
   const google = { clientId: 'google-client', clientSecret: 'google-secret' }
   const auth = createAuth({ db, baseURL: ACCOUNTS, secret, google })
   for (const app of Object.keys(APPS) as App[])
-    SECRETS[app] = await saveApp(auth, { clientId: app, name: app, redirectUris: [redirectUri(app)], logoutUris: [`${APPS[app]}/`] })
+    SECRETS[app] = await saveApp(auth, { clientId: app, name: app, redirectUris: [redirectUri(app)], logoutUris: [`${APPS[app]}/login`] })
 
   const servers = [
     Bun.serve({ port: 4601, fetch: suaraku }),
@@ -162,7 +162,7 @@ const claims = {
 const logout = (app: App, cookieName: string, idToken: unknown, request: Request) => {
   const url = new URL(`${ACCOUNTS}/api/auth/oauth2/end-session`)
   url.searchParams.set('id_token_hint', String(idToken))
-  url.searchParams.set('post_logout_redirect_uri', `${APPS[app]}/`)
+  url.searchParams.set('post_logout_redirect_uri', `${APPS[app]}/login?logged_out=1`)
   const response = new Response(null, { status: 302, headers: { location: url.href } })
   for (const name of new Bun.CookieMap(request.headers.get('cookie') ?? '').keys())
     if (name.startsWith(cookieName)) response.headers.append('set-cookie', `${name}=; Max-Age=0; Path=/`)

@@ -75,7 +75,7 @@ jobs:
           done
           docker logs app
           [ "$(docker inspect -f '{{.State.Health.Status}}' app)" = healthy ]
-          docker exec app bun cli.js app suaraku Suaraku https://suaraku.example.com/api/auth/callback/accounts https://suaraku.example.com/ | grep -q 'Client ID: suaraku'
+          docker exec app bun cli.js app suaraku Suaraku https://suaraku.example.com/api/auth/callback/accounts https://suaraku.example.com/login | grep -q 'Client ID: suaraku'
 
   security:
     runs-on: ubuntu-24.04

@@ -25,16 +25,21 @@ if the server could be reached directly.
 
 ## Add an app
 
-In the container's terminal:
+Register apps only after the version of Accounts that adds the `logged_out=1` address is released. In the
+container's terminal:
 
 ```sh
 bun cli.js app suaraku Suaraku \
-  https://suaraku.example/api/auth/callback/accounts https://suaraku.example/
+  https://suaraku.example/api/auth/callback/accounts https://suaraku.example/login
 ```
 
-The secret is shown once. Running it again gives the app a new secret and stops the old one.
+The last address is the app's login page, `/login` on the same origin as the callback; anything else is refused. It
+is the link on the home page, because `/` is a public page in some apps. `/login?logged_out=1` on the same origin is registered with it.
 
-The app also appears on the home page, linked to the last address. With the client ID `kinara`, `menara`, `suaraku`,
+The secret is shown once. Running it again gives the app a new secret and stops the old one, so an app
+registered before this is registered again once and gets its new secret at the same time.
+
+The app also appears on the home page, linked to the login page. With the client ID `kinara`, `menara`, `suaraku`,
 `sigura` or `new-reminder` it gets its own picture and description (`src/components/app-list.tsx`).
 
 ## Routine work

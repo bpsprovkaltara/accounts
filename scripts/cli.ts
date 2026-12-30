@@ -4,7 +4,7 @@ import { server } from '../src/server'
 
 const USAGE = `accounts:
   admin <nip>                                              make this pegawai an admin
-  app <client-id> <name> <redirect-uri> <logout-uri>       add an app, or give it a new secret`
+  app <client-id> <name> <redirect-uri> <login-page>       add an app, or give it a new secret`
 
 const [command, ...args] = process.argv.slice(2)
 const { db, auth } = server()

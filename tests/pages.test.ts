@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 import AxeBuilder from '@axe-core/playwright'
 import { type Browser, type BrowserContext, type BrowserContextOptions, type Page, chromium } from 'playwright'
+import { saveApp } from '@/apps'
 import { ACCOUNTS, APPS, BUILT, codes, eventually, startAll, whatsApp } from './harness'
 
 // The real pages in a real browser. Set SCREENSHOTS to a folder to keep pictures.
@@ -16,6 +17,11 @@ beforeAll(async () => {
     })),
   })
   await sys.db.admin.create({ data: { menaraId: 'm-0' } })
+  // The card with the longest text.
+  await saveApp(sys.auth, {
+    clientId: 'new-reminder', name: 'New Reminders',
+    redirectUris: ['http://localhost:4605/cb'], logoutUris: ['http://localhost:4605/login'],
+  })
 }, 30_000)
 afterAll(async () => {
   await chrome?.close()
@@ -112,7 +118,9 @@ test.skipIf(!BUILT)('first login from an app: Google, NIP, wrong code, right cod
 
   await page.goto(ACCOUNTS)
   await page.getByRole('heading', { name: 'Mau buka yang mana?' }).waitFor()
-  expect(await page.getByRole('link', { name: 'suaraku' }).getAttribute('href')).toBe(`${APPS.suaraku}/`)
+  expect(await page.getByRole('link', { name: 'suaraku' }).getAttribute('href')).toBe(`${APPS.suaraku}/login`)
+  await page.getByText('Pilih aplikasi untuk langsung masuk.').waitFor()
+  await page.getByText('khusus pengelola').waitFor()
   await look(page, 'beranda')
   await page.setViewportSize({ width: 1200, height: 800 })
   await page.getByText('Ani Contoh').waitFor()

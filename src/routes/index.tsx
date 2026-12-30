@@ -10,7 +10,7 @@ function Home() {
   const mine = Route.useLoaderData()
   if (!mine) return <Landing />
   return (
-    <MyPage me={mine.me} title="Mau buka yang mana?" note="Akun Anda siap dipakai. Buka aplikasinya, lalu tekan Masuk.">
+    <MyPage me={mine.me} title="Mau buka yang mana?" note="Akun Anda siap dipakai. Pilih aplikasi untuk langsung masuk.">
       <AppList apps={mine.apps} />
     </MyPage>
   )
