@@ -4,7 +4,10 @@ import type { Db } from './db'
 
 export type AppInput = { clientId: string; name: string; redirectUris: string[]; logoutUris: string[] }
 
-/** Adds an app, or replaces it with a new secret. The secret is returned once; only its hash is stored. */
+/**
+ * Adds an app, or replaces it with a new secret. The secret is returned once; only its hash is stored.
+ * A logout address is the login page of the app; the same page marked "just logged out" is allowed with it.
+ */
 export async function saveApp(auth: Auth, { clientId, name, redirectUris, logoutUris }: AppInput): Promise<string> {
   const secret = randomBytes(32).toString('hex')
   const { adapter } = await auth.$context
@@ -13,7 +16,7 @@ export async function saveApp(auth: Auth, { clientId, name, redirectUris, logout
     clientSecret: createHash('sha256').update(secret).digest('base64url'),
     name,
     redirectUris,
-    postLogoutRedirectUris: logoutUris,
+    postLogoutRedirectUris: [...new Set(logoutUris.flatMap((url) => [url, new URL('/login?logged_out=1', url).href]))],
     scopes: ['openid', 'profile', 'email'],
     grantTypes: ['authorization_code'],
     responseTypes: ['code'],
@@ -30,7 +33,7 @@ export async function saveApp(auth: Auth, { clientId, name, redirectUris, logout
   return secret
 }
 
-/** The apps on the home page: their name, and the address where they send people after "Keluar". */
+/** The apps on the home page: their name, and their login page (the first logout address). */
 export async function connectedApps(db: Db) {
   const rows = await db.oauthClient.findMany({
     where: { disabled: false },

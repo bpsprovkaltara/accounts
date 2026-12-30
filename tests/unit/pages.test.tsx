@@ -43,6 +43,11 @@ test('the home page links every connected app, with a picture when we have one',
   expect(text(await html(<AppList apps={[]} />))).toContain('Belum ada aplikasi yang tersambung')
 })
 
+test('the New Reminders card says its dashboard is for managers', async () => {
+  const page = await html(<AppList apps={[{ id: 'new-reminder', name: 'New Reminders', url: 'https://reminder.example/login' }]} />)
+  expect(text(page)).toContain('khusus pengelola')
+})
+
 test('events: known ones in words, an unknown one as it is', async () => {
   const entry = { at: '29 Des 2026, 14.02', detail: null, oleh: null, tentang: null }
   const page = text(await html(

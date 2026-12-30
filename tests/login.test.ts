@@ -438,6 +438,15 @@ describe('3. ending access', () => {
   })
 })
 
+// The home page is only rendered by the built server.
+test.skipIf(!BUILT)('the home page links the login page of each app and says that choosing one is enough', async () => {
+  const b = await linked('ani')
+  const { body } = await b.open(ACCOUNTS)
+  expect(body).toContain('Pilih aplikasi untuk langsung masuk.')
+  expect(body).toContain(`href="${APPS.suaraku}/login"`)
+  expect(body).not.toContain('logged_out')
+})
+
 describe('4. logout', () => {
   for (const app of ['suaraku', 'sigura'] as const) {
     test(`${app}: back in the app, logged out, next login asks Google`, async () => {
@@ -445,7 +454,7 @@ describe('4. logout', () => {
       await b.signIn(app)
       expect((await b.session(app))?.menaraId).toBe('m-ani')
       const page = await b.open(`${APPS[app]}/keluar`)
-      expect(page.url.href).toBe(`${APPS[app]}/`)
+      expect(page.url.href).toBe(`${APPS[app]}/login?logged_out=1`)
       expect(await b.session(app)).not.toHaveProperty('menaraId')
       expect(await count('session')).toBe(0)
       b.visited = []
@@ -457,7 +466,7 @@ describe('4. logout', () => {
       const b = await linked('ani')
       await b.signIn(app)
       await sys.db.session.deleteMany()
-      expect((await b.open(`${APPS[app]}/keluar`)).url.href).toBe(`${APPS[app]}/`)
+      expect((await b.open(`${APPS[app]}/keluar`)).url.href).toBe(`${APPS[app]}/login?logged_out=1`)
     })
   }
 
@@ -475,7 +484,7 @@ describe('4. logout', () => {
       headers: { origin: ACCOUNTS, accept: 'text/html', 'sec-fetch-mode': 'navigate' },
       body: new URLSearchParams({ action: 'confirm' }),
     })
-    expect(r.headers.get('location')).toBe(`${APPS.sigura}/`)
+    expect(r.headers.get('location')).toBe(`${APPS.sigura}/login?logged_out=1`)
     expect(await count('session')).toBe(0)
   })
 
@@ -485,19 +494,23 @@ describe('4. logout', () => {
     await b.signIn('suaraku')
     setSystemTime(new Date(Date.now() + 13 * 60 * 60 * 1000))
     try {
-      expect((await b.open(`${APPS.suaraku}/keluar`)).url.href).toBe(`${APPS.suaraku}/`)
+      expect((await b.open(`${APPS.suaraku}/keluar`)).url.href).toBe(`${APPS.suaraku}/login?logged_out=1`)
     } finally {
       setSystemTime()
     }
   })
 
-  test('logout does not send people to an address that is not registered', async () => {
-    const b = await linked('ani')
-    const { url, finish } = await plainLogin()
-    const tokens = await finish((await b.open(url)).url)
-    const out = oidc.buildEndSessionUrl(polos, {
-      id_token_hint: tokens.id_token!, post_logout_redirect_uri: 'https://evil.example/',
-    })
-    expect((await b.open(out.href)).url.origin).toBe(ACCOUNTS)
+  test('logout returns to the login page of an app, with or without the logged-out mark, and nowhere else', async () => {
+    const login = `${APPS.polos}/login`
+    const elsewhere = ['https://evil.example/', `${APPS.polos}/`, `${APPS.polos}/login?logged_out=2`, 'https://evil.example/login?logged_out=1']
+    const b = await linked('ani') // once: the codes per hour are limited
+    for (const [to, allowed] of [[login, true], [`${login}?logged_out=1`, true], ...elsewhere.map((u) => [u, false])] as [string, boolean][]) {
+      const { url, finish } = await plainLogin()
+      const tokens = await finish((await b.open(url)).url)
+      const out = oidc.buildEndSessionUrl(polos, { id_token_hint: tokens.id_token!, post_logout_redirect_uri: to })
+      const at = (await b.open(out.href)).url
+      if (allowed) expect(at.href).toBe(to)
+      else expect([to, at.origin]).toEqual([to, ACCOUNTS])
+    }
   })
 })

@@ -12,7 +12,7 @@ const KNOWN: Partial<Record<string, { picture: string; text: string }>> = {
   menara: { picture: menara, text: 'Kepegawaian' },
   suaraku: { picture: suaraku, text: 'Tiket dan usulan' },
   sigura: { picture: sigura, text: 'Peta dan data spasial' },
-  'new-reminder': { picture: newReminder, text: 'Pengingat WhatsApp' },
+  'new-reminder': { picture: newReminder, text: 'Pengingat WhatsApp, khusus pengelola' },
 }
 
 export function AppList({ apps }: { apps: { id: string; name: string; url: string }[] }) {

@@ -52,7 +52,7 @@ test('search finds by name and by the start of the NIP, and never shows the numb
 })
 
 test('the home page gets the apps that are on, by name, and nothing else about them', async () => {
-  const all = (['polos', 'sigura', 'suaraku'] as const).map((id) => ({ id, name: id, url: `${APPS[id]}/` }))
+  const all = (['polos', 'sigura', 'suaraku'] as const).map((id) => ({ id, name: id, url: `${APPS[id]}/login` }))
   expect(await connectedApps(sys.db)).toEqual(all)
   await sys.db.oauthClient.update({ where: { clientId: 'polos' }, data: { disabled: true } })
   try {

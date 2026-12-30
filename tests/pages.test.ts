@@ -112,7 +112,8 @@ test.skipIf(!BUILT)('first login from an app: Google, NIP, wrong code, right cod
 
   await page.goto(ACCOUNTS)
   await page.getByRole('heading', { name: 'Mau buka yang mana?' }).waitFor()
-  expect(await page.getByRole('link', { name: 'suaraku' }).getAttribute('href')).toBe(`${APPS.suaraku}/`)
+  expect(await page.getByRole('link', { name: 'suaraku' }).getAttribute('href')).toBe(`${APPS.suaraku}/login`)
+  await page.getByText('Pilih aplikasi untuk langsung masuk.').waitFor()
   await look(page, 'beranda')
   await page.setViewportSize({ width: 1200, height: 800 })
   await page.getByText('Ani Contoh').waitFor()
