@@ -356,6 +356,66 @@ describe('1. nobody gets in without a pegawai', () => {
   })
 })
 
+describe('two Google pages at the same time', () => {
+  /** Opens a login up to the Google page, without choosing an account yet. */
+  async function atGoogle(b: Browser) {
+    const { url, finish } = await plainLogin()
+    const toLogin = await b.raw(url, { headers: { accept: 'text/html', 'sec-fetch-mode': 'navigate' } })
+    const page = new URL(toLogin.headers.get('location')!, url)
+    expect(page.pathname).toBe('/masuk')
+    const body = { provider: 'google', callbackURL: '/', oauth_query: page.search.slice(1) }
+    const google = (await (await b.post('/api/auth/sign-in/social', body)).json()) as { url: string }
+    const back = new URL(`${API}/callback/google`)
+    back.searchParams.set('code', b.googleAccount)
+    back.searchParams.set('state', new URL(google.url).searchParams.get('state')!)
+    return { back: back.href, finish }
+  }
+  const jar = (b: Browser) => b.jars.get(ACCOUNTS)!
+  const loggedOut = async () => {
+    const b = await linked('ani')
+    jar(b).clear()
+    await sys.db.session.deleteMany()
+    return b
+  }
+
+  for (const order of [[0, 1], [1, 0]] as const)
+    test(`both reach their own app, also when ${order[0] ? 'the last' : 'the first'} one is finished first`, async () => {
+      const b = await loggedOut()
+      const logins = [await atGoogle(b), await atGoogle(b)]
+      for (const i of order) {
+        const tokens = await logins[i]!.finish((await b.open(logins[i]!.back)).url)
+        expect(tokens.claims()?.menara_id).toBe('m-ani')
+      }
+      expect([...jar(b).keys()].filter((name) => name.includes('state'))).toEqual([])
+    })
+
+  test('a way back from Google still works once, and only in the browser that started it', async () => {
+    const [b, other] = [await loggedOut(), new Browser('google-ani')]
+    const [first, second] = [await atGoogle(b), await atGoogle(b)]
+    const refused = async (who: Browser, url: string) => {
+      const page = await who.open(url)
+      expect(page.url.pathname).toBe('/gagal')
+      expect(page.url.searchParams.get('error')).toBe('state_mismatch')
+    }
+    await atGoogle(other) // has a login of its own under way
+    await refused(other, first.back)
+    // The cookie of one login does not open another, whatever it is called.
+    const state = (url: string) => new URL(url).searchParams.get('state')!
+    const [mine, name] = [...jar(b)].reduce<[string, string]>(
+      (found, [key, value]) => (value.startsWith(state(second.back)) ? [value, key] : found), ['', ''])
+    expect(mine).not.toBe('')
+    for (const key of [name, name.replace(state(second.back), state(first.back))]) {
+      jar(other).clear()
+      jar(other).set(key, mine)
+      await refused(other, first.back)
+    }
+    expect(await count('session')).toBe(0)
+
+    await first.finish((await b.open(first.back)).url)
+    await refused(b, first.back)
+  })
+})
+
 test('the session cookie can only come from this site, and Google tokens are not kept', async () => {
   const b = await linked('ani')
   const names = [...b.jars.get(ACCOUNTS)!.keys()]

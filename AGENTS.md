@@ -18,6 +18,7 @@ smallest change and a test that fails without it.
 |---|---|
 | `src/auth.ts` | Better Auth settings and the check before any token is made |
 | `src/handler.ts` | The list of open addresses, and the NIP and code addresses |
+| `src/state-cookie.ts` | One Google login cookie per login, so two at the same time both finish |
 | `src/pegawai.ts` | Who may log in; codes and linking |
 | `src/menara-sync.ts` | Copy of Menara, ending access, cleaning up |
 | `src/admin.ts` | What admins may do; every function checks the admin itself |
