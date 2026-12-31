@@ -49,7 +49,7 @@ There are no passwords: every login goes through the pretend Google.
 | Who may do what, with refusals | `tests/admin.test.ts`, "not an admin" in `tests/pages.test.ts`, "unlinked" in `tests/login.test.ts` |
 | One person cannot reach another's account | "a link cannot be changed or taken over", "another website cannot use my login" in `tests/login.test.ts` |
 | Agreement with Menara and New Reminder | `tests/menara-sync.test.ts`, "New Reminder down" in `tests/login.test.ts` |
-| Two at the same moment | "two admins removing each other", "two syncs at the same time", "3 codes an hour" |
+| Two at the same moment | "two Google pages at the same time" in `tests/login.test.ts`, "two admins removing each other", "two syncs at the same time", "3 codes an hour" |
 | Limits and headers | "limits per address" in `tests/admin.test.ts`, "security headers" in `tests/pages.test.ts` |
 
 ## Coverage

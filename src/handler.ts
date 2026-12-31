@@ -1,5 +1,6 @@
 import type { Auth } from './auth'
 import { finishLink, type LinkDeps, requestCode } from './pegawai'
+import { withOwnStateCookie } from './state-cookie'
 
 /**
  * Everything else Better Auth offers (password, linking, client registration...) answers 404.
@@ -26,7 +27,7 @@ export function createHandler({ auth, origin, ...deps }: Deps) {
   return async (request: Request): Promise<Response> => {
     const { pathname } = new URL(request.url)
     if (pathname.startsWith('/api/auth/') && OPEN_PATHS.has(pathname.slice('/api/auth'.length)))
-      return auth.handler(request)
+      return withOwnStateCookie(request, auth.handler)
 
     if (request.method !== 'POST' || (pathname !== '/api/nip/kirim' && pathname !== '/api/nip/kode'))
       return new Response('Not found', { status: 404 })
