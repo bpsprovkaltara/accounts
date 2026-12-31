@@ -3,6 +3,7 @@ import { betterAuth } from 'better-auth'
 import { prismaAdapter } from 'better-auth/adapters/prisma'
 import { APIError } from 'better-auth/api'
 import { jwt } from 'better-auth/plugins/jwt'
+import { allowHttp } from './apps'
 import { audit } from './audit'
 import type { Db } from './db'
 import { errorName } from './log'
@@ -93,12 +94,12 @@ export function createAuth({ db, baseURL, secret, google }: AuthConfig) {
         scopes: ['openid', 'profile', 'email'],
         requireOpenId: true,
         // Web apps must use https; plain http only between local servers.
-        allowInsecureRedirectUri: (url) => baseURL.startsWith('http://localhost:') && url.hostname === 'localhost',
+        allowInsecureRedirectUri: (url) => allowHttp(baseURL, url),
         grantTypes: ['authorization_code'],
         idTokenExpiresIn: LOGIN_SECONDS,
         // The first login includes waiting for a WhatsApp code; the default of 10 minutes is short for that.
         signedQueryExpiresIn: 30 * 60,
-        // Apps are added with `scripts/cli.ts`, never through the web.
+        // Closed: apps are added by our own admins (`src/admin.ts`) or `scripts/cli.ts`.
         clientPrivileges: () => false,
         resourcePrivileges: () => false,
         postLogin: {

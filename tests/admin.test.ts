@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, expect, spyOn, test } from 'bun:test'
-import { addAdmin, adminId, recentAudit, removeAdmin, resetLink, searchPegawai } from '@/admin'
+import { addAdmin, addApp, adminId, changeApp, listApps, recentAudit, removeAdmin, renewSecret, resetLink, searchPegawai, switchApp } from '@/admin'
 import { connectedApps, saveApp } from '@/apps'
 import { ACCOUNTS, APPS, Browser, startAll } from './harness'
 
@@ -24,7 +24,10 @@ beforeEach(async () => {
 })
 const actions = async () => (await sys.db.auditLog.findMany({ orderBy: { id: 'asc' } })).map((a) => [a.action, a.actorId, a.menaraId])
 
+const baru = { clientId: 'baru', name: 'Baru', callback: 'https://baru.example/cb' }
+
 test('only an active admin may do anything', async () => {
+  const before = await sys.db.oauthClient.findMany({ orderBy: { clientId: 'asc' } })
   await sys.db.admin.create({ data: { menaraId: 'm-citra' } })
   await sys.person('citra', 'm-citra')
   await sys.db.pegawai.update({ where: { menaraId: 'm-citra' }, data: { status: 'PINDAH' } })
@@ -35,8 +38,14 @@ test('only an active admin may do anything', async () => {
       () => resetLink(sys.db, user, 'm-ani'),
       () => addAdmin(sys.db, user, 'm-budi'),
       () => removeAdmin(sys.db, user, 'm-ani'),
+      () => listApps(sys.db, user),
+      () => addApp(sys.db, user, ACCOUNTS, baru),
+      () => changeApp(sys.db, user, ACCOUNTS, { ...baru, clientId: 'polos' }),
+      () => renewSecret(sys.db, user, 'polos'),
+      () => switchApp(sys.db, user, 'polos', false),
     ])
       await expect(attempt()).rejects.toThrow('Not an admin')
+  expect(await sys.db.oauthClient.findMany({ orderBy: { clientId: 'asc' } })).toEqual(before)
   expect(await sys.db.pegawaiLink.count()).toBe(3)
   expect(await sys.db.admin.count()).toBe(2)
   expect(await adminId(sys.db, 'ani')).toBe('m-ani')
@@ -66,8 +75,8 @@ test('an app is only saved with its own login page, and an older address still l
   const input = { clientId: 'polos', name: 'polos', redirectUris: [`${APPS.polos}/cb`] }
   const before = await sys.db.oauthClient.findUniqueOrThrow({ where: { clientId: 'polos' } })
   for (const path of ['/', '/login/', '/login?logged_out=1', '/login?lang=id'])
-    await expect(saveApp(sys.auth, { ...input, logoutUris: [`${APPS.polos}${path}`] })).rejects.toThrow('/login')
-  await expect(saveApp(sys.auth, { ...input, logoutUris: ['https://evil.example/login'] })).rejects.toThrow('/login')
+    await expect(saveApp(sys.db, { ...input, logoutUris: [`${APPS.polos}${path}`] })).rejects.toThrow('/login')
+  await expect(saveApp(sys.db, { ...input, logoutUris: ['https://evil.example/login'] })).rejects.toThrow('/login')
   expect(await sys.db.oauthClient.findUniqueOrThrow({ where: { clientId: 'polos' } })).toEqual(before)
 
   const where = { clientId: 'polos' }
@@ -77,6 +86,81 @@ test('an app is only saved with its own login page, and an older address still l
   } finally {
     await sys.db.oauthClient.update({ where, data: { postLogoutRedirectUris: before.postLogoutRedirectUris } })
   }
+})
+
+/** What the login server says to an app with this secret; the code itself is made up. */
+const knock = async (clientId: string, secret: string) => {
+  const r = await new Browser('x').raw(`${ACCOUNTS}/api/auth/oauth2/token`, {
+    method: 'POST',
+    headers: { authorization: `Basic ${btoa(`${clientId}:${secret}`)}` },
+    body: new URLSearchParams({ grant_type: 'authorization_code', code: 'x', redirect_uri: baru.callback, code_verifier: 'x'.repeat(43) }),
+  })
+  return ((await r.json()) as { error: string }).error
+}
+/** Where a person lands who opens this app. */
+const openApp = async (clientId: string, redirect_uri: string) => {
+  const query = new URLSearchParams({
+    client_id: clientId, redirect_uri, response_type: 'code', scope: 'openid', state: 'x', nonce: 'x',
+    code_challenge: 'x'.repeat(43), code_challenge_method: 'S256',
+  })
+  const r = await new Browser('x').raw(`${ACCOUNTS}/api/auth/oauth2/authorize?${query}`)
+  return new URL(r.headers.get('location') ?? '/refused', ACCOUNTS).pathname
+}
+
+test('an app added by an admin works; then a new address, a new secret, off and on', async () => {
+  const { db } = sys
+  try {
+    const added = await addApp(db, 'ani', ACCOUNTS, baru)
+    const first = added.secret!
+    expect(await knock('baru', first)).toBe('invalid_grant') // the secret is right, only the code is not
+    expect(await knock('baru', 'salah')).toBe('invalid_client')
+    expect(await openApp('baru', baru.callback)).toBe('/masuk')
+
+    const callback = 'https://pindah.example/cb'
+    expect(await changeApp(db, 'ani', ACCOUNTS, { ...baru, name: 'Baru Sekali', callback })).toEqual({})
+    expect(await openApp('baru', baru.callback)).not.toBe('/masuk')
+    expect(await openApp('baru', callback)).toBe('/masuk')
+    expect(await knock('baru', first)).toBe('invalid_grant')
+    expect(await connectedApps(db)).toContainEqual({ id: 'baru', name: 'Baru Sekali', url: 'https://pindah.example/login' })
+
+    await switchApp(db, 'ani', 'baru', false)
+    await switchApp(db, 'ani', 'baru', false)
+    const { secret } = await renewSecret(db, 'ani', 'baru')
+    expect(await listApps(db, 'ani')).toContainEqual({ clientId: 'baru', name: 'Baru Sekali', callback, on: false })
+    expect(await openApp('baru', callback)).not.toBe('/masuk')
+    expect(await knock('baru', secret)).toBe('invalid_client')
+    expect((await connectedApps(db)).map((app) => app.id)).not.toContain('baru')
+    await switchApp(db, 'ani', 'baru', true)
+    expect(await openApp('baru', callback)).toBe('/masuk')
+    expect(await knock('baru', first)).toBe('invalid_client')
+    expect(await knock('baru', secret)).toBe('invalid_grant')
+
+    const log = await db.auditLog.findMany({ orderBy: { id: 'asc' } })
+    expect(log.map((a) => [a.action, a.actorId, a.detail])).toEqual([
+      ['app_saved', 'm-ani', `baru: ${baru.callback}`],
+      ['app_saved', 'm-ani', `baru: ${callback}`],
+      ['app_off', 'm-ani', 'baru'],
+      ['app_secret', 'm-ani', 'baru'],
+      ['app_on', 'm-ani', 'baru'],
+    ])
+    expect(JSON.stringify([await listApps(db, 'ani'), await db.oauthClient.findMany(), log.map((a) => a.detail)])).not.toContain(secret)
+  } finally {
+    await db.oauthClient.deleteMany({ where: { clientId: 'baru' } })
+  }
+})
+
+test('an app is refused with an ID that exists or an address that cannot work', async () => {
+  const before = await sys.db.oauthClient.findMany({ orderBy: { clientId: 'asc' } })
+  expect(await addApp(sys.db, 'ani', ACCOUNTS, { ...baru, clientId: 'polos' })).toEqual({ problem: 'used' })
+  for (const callback of ['', 'baru.example/cb', 'http://baru.example/cb', 'https://baru.example', 'https://a:b@baru.example/cb', 'https://*.example/cb', 'https://baru.example/cb#x', 'javascript:alert(1)']) {
+    expect(await addApp(sys.db, 'ani', ACCOUNTS, { ...baru, callback })).toEqual({ problem: 'address' })
+    expect(await changeApp(sys.db, 'ani', ACCOUNTS, { ...baru, clientId: 'polos', callback })).toEqual({ problem: 'address' })
+  }
+  // Plain http only for a server on the same machine.
+  expect(await addApp(sys.db, 'ani', 'https://accounts.example', { ...baru, callback: 'http://localhost:3000/cb' })).toEqual({ problem: 'address' })
+  await expect(changeApp(sys.db, 'ani', ACCOUNTS, { ...baru, clientId: 'tidak-ada' })).rejects.toThrow()
+  expect(await sys.db.oauthClient.findMany({ orderBy: { clientId: 'asc' } })).toEqual(before)
+  expect(await actions()).toEqual([])
 })
 
 test('reset: the Google account, its sessions and the link are gone, and it is recorded', async () => {

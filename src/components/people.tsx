@@ -1,5 +1,6 @@
 import { useRouter } from '@tanstack/react-router'
 import { useState, useTransition } from 'react'
+import { Confirm } from './confirm'
 import { smallButton } from './look'
 import { Message } from './message'
 import { type Change, change, search } from '@/functions'
@@ -79,13 +80,7 @@ export function People({ me }: { me: string }) {
                 </div>
               </div>
               {asked?.person.menaraId === person.menaraId && (
-                <div role="alertdialog" aria-label="Konfirmasi" className="animate-in fade-in-0 slide-in-from-top-1 duration-base ease-out mt-3.5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-xl bg-surface-sunken px-4.5 py-3.5 text-[0.96875rem] lg:ml-7">
-                  <p className="max-w-[52ch]">{QUESTION[asked.what](person.nama)}</p>
-                  <div className="flex gap-2">
-                    <Button className={smallButton} autoFocus variant="tertiary" onClick={() => setAsked(null)}>Batal</Button>
-                    <Button className={smallButton} variant={asked.what === 'tambah' ? 'default' : 'destructive'} loading={busy} onClick={confirm}>Ya, lanjutkan</Button>
-                  </div>
-                </div>
+                <Confirm danger={asked.what !== 'tambah'} busy={busy} onNo={() => setAsked(null)} onYes={confirm}>{QUESTION[asked.what](person.nama)}</Confirm>
               )}
             </li>
           ))}

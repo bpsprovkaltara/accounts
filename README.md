@@ -9,7 +9,7 @@ ID and keeps deciding what that person may do. Not live yet.
 - Standard OpenID Connect login for our own apps, without a consent screen
 - One Google account for one pegawai, linked with a WhatsApp code sent to the number in Menara
 - Menara decides who may log in: `AKTIF` and `CUTI`. Everyone else loses access within minutes
-- Admin page: find a pegawai, reset a link, choose admins, read what happened
+- Admin page: find a pegawai, reset a link, choose admins, add and switch off apps, read what happened
 
 ## Technology
 

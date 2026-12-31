@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test'
 import { RouterProvider, createMemoryHistory, createRootRoute, createRoute, createRouter } from '@tanstack/react-router'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { AppList } from '@/components/app-list'
+import { Apps } from '@/components/apps'
 import { EventList } from '@/components/event-list'
 import { GoogleButton } from '@/components/google-button'
 import { MyPage } from '@/components/inside'
@@ -28,7 +29,7 @@ test('the landing page leads only to the login and the privacy page', async () =
 test('only an admin sees the menu', async () => {
   const me = { nama: 'Ani Contoh', email: 'ani@example.com' }
   const page = (admin: boolean) => html(<MyPage me={{ ...me, admin }} title="Judul" note="Catatan">Isi</MyPage>)
-  expect(links(await page(true))).toEqual(['/', '/admin', '/kejadian', '/privasi'])
+  expect(links(await page(true))).toEqual(['/', '/admin', '/aplikasi', '/kejadian', '/privasi'])
   const plain = await page(false)
   expect(links(plain)).toEqual(['/privasi'])
   expect(text(plain)).toContain('Ani Contoh')
@@ -46,6 +47,13 @@ test('the home page links every connected app, with a picture when we have one',
 test('the New Reminders card says its dashboard is for managers', async () => {
   const page = await html(<AppList apps={[{ id: 'new-reminder', name: 'New Reminders', url: 'https://reminder.example/login' }]} />)
   expect(text(page)).toContain('khusus pengelola')
+})
+
+test('the page with the apps shows which one is off', async () => {
+  const app = { clientId: 'baru', name: 'Baru', callback: 'https://baru.example/cb', on: true }
+  const page = async (on: boolean) => text(await html(<Apps apps={[{ ...app, on }]} publicUrl="https://accounts.example" />))
+  expect(await page(true)).toContain('Baru ID: baru https://baru.example/cb Ubah Secret baru Matikan')
+  expect(await page(false)).toContain('Baru Mati ID: baru https://baru.example/cb Ubah Secret baru Nyalakan')
 })
 
 test('events: known ones in words, an unknown one as it is', async () => {
