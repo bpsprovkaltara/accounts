@@ -36,7 +36,7 @@ the app and nothing else.
 | Role | Account in the tests | May |
 |---|---|---|
 | Admin | `google-ani` in the page tests, `ani` in the admin tests | Open `/admin`, `/aplikasi` and `/kejadian`, reset links, add and remove other admins, add and change apps |
-| Pegawai, linked | `google-budi` in the page tests, `budi` in the admin tests | Log in to the apps; `/admin`, `/aplikasi` and `/kejadian` are refused |
+| Pegawai, linked | `google-budi` in the page tests, `budi` in the admin tests | Log in to the apps, open `/riwayat`; `/admin`, `/aplikasi` and `/kejadian` are refused |
 | Not linked | `belum` | Only the NIP page; gets no code or token for an app |
 
 There are no passwords: every login goes through the pretend Google.

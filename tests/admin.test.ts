@@ -1,13 +1,16 @@
 import { afterAll, beforeAll, beforeEach, expect, spyOn, test } from 'bun:test'
-import { addAdmin, addApp, adminId, changeApp, listApps, recentAudit, removeAdmin, renewSecret, resetLink, searchPegawai, switchApp } from '@/admin'
-import { connectedApps, saveApp } from '@/apps'
-import { ACCOUNTS, APPS, Browser, startAll } from './harness'
+import { addAdmin, addApp, adminId, brokenApps, changeApp, listApps, overview, recentAudit, removeAdmin, renewSecret, resetLink, searchPegawai, switchApp } from '@/admin'
+import { connectedApps, logoResponse, saveApp } from '@/apps'
+import { deviceName, endSessions, myLogins } from '@/logins'
+import { messagesSent } from '@/pegawai'
+import { ACCOUNTS, APPS, Browser, startAll, whatsApp } from './harness'
 
 let sys: Awaited<ReturnType<typeof startAll>>
 beforeAll(async () => void (sys = await startAll()))
 afterAll(() => sys.stop())
 
 beforeEach(async () => {
+  await messagesSent()
   await sys.db.user.deleteMany()
   await sys.db.auditLog.deleteMany()
   await sys.db.admin.deleteMany()
@@ -24,7 +27,8 @@ beforeEach(async () => {
 })
 const actions = async () => (await sys.db.auditLog.findMany({ orderBy: { id: 'asc' } })).map((a) => [a.action, a.actorId, a.menaraId])
 
-const baru = { clientId: 'baru', name: 'Baru', callback: 'https://baru.example/cb' }
+const baru = { clientId: 'baru', name: 'Baru', callback: 'https://baru.example/cb', text: '', hidden: false }
+const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
 
 test('only an active admin may do anything', async () => {
   const before = await sys.db.oauthClient.findMany({ orderBy: { clientId: 'asc' } })
@@ -36,13 +40,15 @@ test('only an active admin may do anything', async () => {
       () => searchPegawai(sys.db, user, 'contoh'),
       () => recentAudit(sys.db, user),
       () => resetLink(sys.db, user, 'm-ani'),
-      () => addAdmin(sys.db, user, 'm-budi'),
-      () => removeAdmin(sys.db, user, 'm-ani'),
+      () => addAdmin(sys, user, 'm-budi'),
+      () => removeAdmin(sys, user, 'm-ani'),
       () => listApps(sys.db, user),
-      () => addApp(sys.db, user, ACCOUNTS, baru),
-      () => changeApp(sys.db, user, ACCOUNTS, { ...baru, clientId: 'polos' }),
-      () => renewSecret(sys.db, user, 'polos'),
-      () => switchApp(sys.db, user, 'polos', false),
+      () => brokenApps(sys.db, user),
+      () => overview(sys.db, user),
+      () => addApp(sys, user, ACCOUNTS, baru),
+      () => changeApp(sys, user, ACCOUNTS, { ...baru, clientId: 'polos' }),
+      () => renewSecret(sys, user, 'polos'),
+      () => switchApp(sys, user, 'polos', false),
     ])
       await expect(attempt()).rejects.toThrow('Not an admin')
   expect(await sys.db.oauthClient.findMany({ orderBy: { clientId: 'asc' } })).toEqual(before)
@@ -61,7 +67,7 @@ test('search finds by name and by the start of the NIP, and never shows the numb
 })
 
 test('the home page gets the apps that are on, by name, and nothing else about them', async () => {
-  const all = (['polos', 'sigura', 'suaraku'] as const).map((id) => ({ id, name: id, url: `${APPS[id]}/login` }))
+  const all = (['polos', 'sigura', 'suaraku'] as const).map((id) => ({ id, name: id, url: `${APPS[id]}/login`, text: null, logo: null }))
   expect(await connectedApps(sys.db)).toEqual(all)
   await sys.db.oauthClient.update({ where: { clientId: 'polos' }, data: { disabled: true } })
   try {
@@ -110,27 +116,27 @@ const openApp = async (clientId: string, redirect_uri: string) => {
 test('an app added by an admin works; then a new address, a new secret, off and on', async () => {
   const { db } = sys
   try {
-    const added = await addApp(db, 'ani', ACCOUNTS, baru)
+    const added = await addApp(sys, 'ani', ACCOUNTS, baru)
     const first = added.secret!
     expect(await knock('baru', first)).toBe('invalid_grant') // the secret is right, only the code is not
     expect(await knock('baru', 'salah')).toBe('invalid_client')
     expect(await openApp('baru', baru.callback)).toBe('/masuk')
 
     const callback = 'https://pindah.example/cb'
-    expect(await changeApp(db, 'ani', ACCOUNTS, { ...baru, name: 'Baru Sekali', callback })).toEqual({})
+    expect(await changeApp(sys, 'ani', ACCOUNTS, { ...baru, name: 'Baru Sekali', callback })).toEqual({})
     expect(await openApp('baru', baru.callback)).not.toBe('/masuk')
     expect(await openApp('baru', callback)).toBe('/masuk')
     expect(await knock('baru', first)).toBe('invalid_grant')
-    expect(await connectedApps(db)).toContainEqual({ id: 'baru', name: 'Baru Sekali', url: 'https://pindah.example/login' })
+    expect(await connectedApps(db)).toContainEqual({ id: 'baru', name: 'Baru Sekali', url: 'https://pindah.example/login', text: null, logo: null })
 
-    await switchApp(db, 'ani', 'baru', false)
-    await switchApp(db, 'ani', 'baru', false)
-    const { secret } = await renewSecret(db, 'ani', 'baru')
-    expect(await listApps(db, 'ani')).toContainEqual({ clientId: 'baru', name: 'Baru Sekali', callback, on: false })
+    await switchApp(sys, 'ani', 'baru', false)
+    await switchApp(sys, 'ani', 'baru', false)
+    const { secret } = await renewSecret(sys, 'ani', 'baru')
+    expect(await listApps(db, 'ani')).toContainEqual({ clientId: 'baru', name: 'Baru Sekali', callback, on: false, hidden: false, text: '', logo: null })
     expect(await openApp('baru', callback)).not.toBe('/masuk')
     expect(await knock('baru', secret)).toBe('invalid_client')
     expect((await connectedApps(db)).map((app) => app.id)).not.toContain('baru')
-    await switchApp(db, 'ani', 'baru', true)
+    await switchApp(sys, 'ani', 'baru', true)
     expect(await openApp('baru', callback)).toBe('/masuk')
     expect(await knock('baru', first)).toBe('invalid_client')
     expect(await knock('baru', secret)).toBe('invalid_grant')
@@ -151,16 +157,129 @@ test('an app added by an admin works; then a new address, a new secret, off and 
 
 test('an app is refused with an ID that exists or an address that cannot work', async () => {
   const before = await sys.db.oauthClient.findMany({ orderBy: { clientId: 'asc' } })
-  expect(await addApp(sys.db, 'ani', ACCOUNTS, { ...baru, clientId: 'polos' })).toEqual({ problem: 'used' })
+  expect(await addApp(sys, 'ani', ACCOUNTS, { ...baru, clientId: 'polos' })).toEqual({ problem: 'used' })
   for (const callback of ['', 'baru.example/cb', 'http://baru.example/cb', 'https://baru.example', 'https://a:b@baru.example/cb', 'https://*.example/cb', 'https://baru.example/cb#x', 'javascript:alert(1)']) {
-    expect(await addApp(sys.db, 'ani', ACCOUNTS, { ...baru, callback })).toEqual({ problem: 'address' })
-    expect(await changeApp(sys.db, 'ani', ACCOUNTS, { ...baru, clientId: 'polos', callback })).toEqual({ problem: 'address' })
+    expect(await addApp(sys, 'ani', ACCOUNTS, { ...baru, callback })).toEqual({ problem: 'address' })
+    expect(await changeApp(sys, 'ani', ACCOUNTS, { ...baru, clientId: 'polos', callback })).toEqual({ problem: 'address' })
   }
   // Plain http only for a server on the same machine.
-  expect(await addApp(sys.db, 'ani', 'https://accounts.example', { ...baru, callback: 'http://localhost:3000/cb' })).toEqual({ problem: 'address' })
-  await expect(changeApp(sys.db, 'ani', ACCOUNTS, { ...baru, clientId: 'tidak-ada' })).rejects.toThrow()
+  expect(await addApp(sys, 'ani', 'https://accounts.example', { ...baru, callback: 'http://localhost:3000/cb' })).toEqual({ problem: 'address' })
+  await expect(changeApp(sys, 'ani', ACCOUNTS, { ...baru, clientId: 'tidak-ada' })).rejects.toThrow()
   expect(await sys.db.oauthClient.findMany({ orderBy: { clientId: 'asc' } })).toEqual(before)
   expect(await actions()).toEqual([])
+})
+
+test('an app can be hidden from the home page, and gets a description and a logo', async () => {
+  const { db } = sys
+  const home = async () => (await connectedApps(db)).find((app) => app.id === 'baru')
+  try {
+    await addApp(sys, 'ani', ACCOUNTS, { ...baru, text: ' Untuk uji ', hidden: true, logo: PNG })
+    expect(await home()).toBeUndefined()
+    expect(await openApp('baru', baru.callback)).toBe('/masuk') // logging in works
+
+    await changeApp(sys, 'ani', ACCOUNTS, { ...baru, text: 'Untuk uji' }) // says nothing about the logo
+    const shown = await home()
+    expect(shown).toMatchObject({ text: 'Untuk uji', logo: expect.stringMatching(/^\/api\/logo\/baru\?v=\d+$/) })
+    const picture = await logoResponse(db, 'baru')
+    expect(picture.headers.get('content-type')).toBe('image/png')
+    expect(Buffer.from(await picture.arrayBuffer()).toString('base64')).toBe(PNG)
+
+    for (const logo of [btoa('<svg onload="alert(1)"/>'), btoa('RIFF'), Buffer.concat([Buffer.from(PNG, 'base64'), Buffer.alloc(200_000)]).toString('base64')])
+      expect(await changeApp(sys, 'ani', ACCOUNTS, { ...baru, logo })).toEqual({ problem: 'logo' })
+    expect((await home())?.logo).toBe(shown!.logo)
+    await changeApp(sys, 'ani', ACCOUNTS, { ...baru, logo: null })
+    expect((await home())?.logo).toBeNull()
+    expect((await logoResponse(db, 'baru')).status).toBe(404)
+  } finally {
+    await db.oauthClient.deleteMany({ where: { clientId: 'baru' } })
+  }
+  expect(await db.appDetail.count()).toBe(0)
+})
+
+test('an app whose login page does not open is found, one that is off is not asked', async () => {
+  const { db } = sys
+  try {
+    // 4605 fails for a page, nothing listens on 4699.
+    await addApp(sys, 'ani', ACCOUNTS, { ...baru, callback: 'http://localhost:4605/cb' })
+    await addApp(sys, 'ani', ACCOUNTS, { ...baru, clientId: 'baru-mati', callback: 'http://localhost:4699/cb' })
+    expect(await brokenApps(db, 'ani')).toEqual({ baru: 500, 'baru-mati': 0 })
+    await switchApp(sys, 'ani', 'baru-mati', false)
+    expect(await brokenApps(db, 'ani')).toEqual({ baru: 500 })
+  } finally {
+    await db.oauthClient.deleteMany({ where: { clientId: { startsWith: 'baru' } } })
+  }
+})
+
+test('every admin gets a message about what matters, and a message that fails is recorded', async () => {
+  const told = async (work: () => Promise<unknown>) => {
+    await messagesSent()
+    whatsApp.sent = []
+    await work()
+    await messagesSent()
+    return whatsApp.sent.map((m) => [m.phone.at(-1), m.message.split('\n')[0]]).sort()
+  }
+  try {
+    expect(await told(() => addAdmin(sys, 'ani', 'm-budi'))).toEqual(['0', '1'].map((to) => [to, 'ani contoh menjadikan budi contoh admin Accounts.']))
+    expect(await told(() => addAdmin(sys, 'ani', 'm-budi'))).toEqual([]) // already one
+    expect(await told(() => removeAdmin(sys, 'ani', 'm-budi'))).toEqual(['0', '1'].map((to) => [to, 'ani contoh menghapus budi contoh dari admin Accounts.']))
+    expect(await told(() => addApp(sys, 'ani', ACCOUNTS, baru))).toHaveLength(1)
+    expect(await told(() => changeApp(sys, 'ani', ACCOUNTS, { ...baru, name: 'Lain' }))).toEqual([]) // same address
+    expect(await told(() => changeApp(sys, 'ani', ACCOUNTS, { ...baru, callback: 'https://lain.example/cb' }))).toEqual([
+      ['0', 'ani contoh mengubah alamat aplikasi Baru di Accounts menjadi https://lain.example/cb'],
+    ])
+    let secret = ''
+    const [message] = await told(async () => void ({ secret } = await renewSecret(sys, 'ani', 'baru')))
+    expect(message![1]).toContain('membuat secret baru untuk Baru')
+    expect(JSON.stringify(whatsApp.sent)).not.toContain(secret)
+    expect(await told(() => switchApp(sys, 'ani', 'baru', false))).toEqual([['0', 'ani contoh mematikan login ke Baru.']])
+    expect(await told(() => switchApp(sys, 'ani', 'baru', true))).toEqual([])
+    whatsApp.down = true
+    await told(() => switchApp(sys, 'ani', 'baru', false))
+    expect((await actions()).at(-1)).toEqual(['notice_not_sent', null, 'm-ani'])
+  } finally {
+    whatsApp.down = false
+    await sys.db.oauthClient.deleteMany({ where: { clientId: 'baru' } })
+  }
+})
+
+test('the overview counts who may log in and names who cannot link yet', async () => {
+  const add = (name: string, data: object) =>
+    sys.db.pegawai.create({ data: { menaraId: `m-${name}`, nip: '199001012015012009', namaLengkap: name, nomorHp: null, status: 'AKTIF', ...data } })
+  await add('dedi', {})
+  await add('eka', { nip: '199001012015012008', nomorHp: '6281100000002' }) // the number of citra
+  await add('fitri', { nip: '123', nomorHp: '6281100000008' })
+  await add('gani', { nip: '199001012015012007', status: 'PINDAH' })
+  await add('hadi', { nip: '199001012015012006', nomorHp: '6281100000000' }) // the number of ani, who is linked
+  await sys.db.pegawai.update({ where: { menaraId: 'm-budi' }, data: { nip: '199001012015012008' } }) // linked, so no problem for budi
+  expect(await overview(sys.db, 'ani')).toMatchObject({
+    total: 7,
+    linked: 2,
+    blocked: [
+      { nama: 'citra contoh', why: 'number_shared' },
+      { nama: 'dedi', why: 'no_number' },
+      { nama: 'eka', why: 'nip_shared' },
+      { nama: 'fitri', why: 'nip_wrong' },
+      { nama: 'hadi', why: 'number_shared' },
+    ],
+  })
+})
+
+test('events: search by name, app and kind, and older ones page by page', async () => {
+  const entry = (i: number) => ({ action: i % 2 ? 'linked' : 'code_sent', menaraId: i < 60 ? 'm-budi' : 'm-citra', detail: `nomor ${i}` })
+  await sys.db.auditLog.createMany({ data: Array.from({ length: 120 }, (_, i) => entry(i)) })
+  await sys.db.auditLog.create({ data: { action: 'app_saved', actorId: 'm-ani', detail: 'kinara: https://kinara.example/cb' } })
+  const ask = async (filter: Parameters<typeof recentAudit>[2]) => {
+    const { log, more } = await recentAudit(sys.db, 'ani', filter)
+    return { log, more, details: log.map((e) => e.detail) }
+  }
+  const first = await ask({ text: 'BUDI' })
+  expect([first.log.length, first.more, first.details[0]]).toEqual([50, true, 'nomor 59'])
+  const second = await ask({ text: 'budi', before: first.log.at(-1)!.id })
+  expect([second.more, second.details]).toEqual([false, Array.from({ length: 10 }, (_, i) => `nomor ${9 - i}`)])
+  expect((await ask({ text: 'budi', action: 'linked' })).log).toHaveLength(30)
+  expect((await ask({ text: 'kinara' })).log).toMatchObject([{ action: 'app_saved', oleh: 'ani contoh' }])
+  expect((await ask({ text: 'ani contoh' })).log).toHaveLength(1)
+  expect((await ask({ text: 'tidak ada' })).log).toEqual([])
 })
 
 test('reset: the Google account, its sessions and the link are gone, and it is recorded', async () => {
@@ -173,20 +292,20 @@ test('reset: the Google account, its sessions and the link are gone, and it is r
 })
 
 test('admins add and remove each other, but not themselves', async () => {
-  await addAdmin(sys.db, 'ani', 'm-budi')
-  await addAdmin(sys.db, 'ani', 'm-budi')
-  await removeAdmin(sys.db, 'ani', 'm-ani')
+  await addAdmin(sys, 'ani', 'm-budi')
+  await addAdmin(sys, 'ani', 'm-budi')
+  await removeAdmin(sys, 'ani', 'm-ani')
   expect(await sys.db.admin.count()).toBe(2)
-  await removeAdmin(sys.db, 'budi', 'm-ani')
+  await removeAdmin(sys, 'budi', 'm-ani')
   expect(await adminId(sys.db, 'ani')).toBeNull()
   expect(await actions()).toEqual([['admin_added', 'm-ani', 'm-budi'], ['admin_removed', 'm-budi', 'm-ani']])
-  expect((await recentAudit(sys.db, 'budi'))[0]).toMatchObject({ action: 'admin_removed', oleh: 'budi contoh', tentang: 'ani contoh' })
+  expect((await recentAudit(sys.db, 'budi')).log[0]).toMatchObject({ action: 'admin_removed', oleh: 'budi contoh', tentang: 'ani contoh' })
 })
 
 test('two admins removing each other at the same moment: one stays', async () => {
   for (let i = 0; i < 10; i++) {
     await sys.db.admin.createMany({ data: [{ menaraId: 'm-ani' }, { menaraId: 'm-budi' }], skipDuplicates: true })
-    await Promise.allSettled([removeAdmin(sys.db, 'ani', 'm-budi'), removeAdmin(sys.db, 'budi', 'm-ani')])
+    await Promise.allSettled([removeAdmin(sys, 'ani', 'm-budi'), removeAdmin(sys, 'budi', 'm-ani')])
     expect(await sys.db.admin.count()).toBe(1)
   }
 })
@@ -211,6 +330,26 @@ test('an admin login through Google is recorded, another login is not', async ()
   await sys.db.admin.create({ data: { menaraId: 'm-citra' } })
   await login('google-citra')
   expect(await actions()).toEqual([['admin_login', 'm-citra', 'm-citra']])
+
+  // Each of the three is in this person's own list, and nobody else's.
+  expect((await myLogins(sys.db, userId)).map((l) => l.device)).toEqual(Array(3).fill('Perangkat tidak dikenal'))
+  expect(await myLogins(sys.db, 'ani')).toEqual([])
+  await endSessions(sys.db, userId)
+  expect(await sys.db.session.count({ where: { userId } })).toBe(0)
+  expect(await sys.db.session.count({ where: { userId: 'ani' } })).toBe(1)
+})
+
+test('a device in words', () => {
+  const chrome = 'AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0'
+  expect([
+    `Mozilla/5.0 (Windows NT 10.0; Win64; x64) ${chrome} Safari/537.36`,
+    `Mozilla/5.0 (Windows NT 10.0; Win64; x64) ${chrome} Safari/537.36 Edg/140.0.0.0`,
+    `Mozilla/5.0 (Linux; Android 15; K) ${chrome} Mobile Safari/537.36`,
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:140.0) Gecko/20100101 Firefox/140.0',
+    'curl/8',
+    null,
+  ].map(deviceName)).toEqual(['Chrome di Windows', 'Edge di Windows', 'Chrome di Android', 'Safari di iPhone atau iPad', 'Firefox di Mac', 'Perangkat tidak dikenal', 'Perangkat tidak dikenal'])
 })
 
 test('limits per address: a busy office is fine, a flood is not', async () => {

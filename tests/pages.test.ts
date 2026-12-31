@@ -120,14 +120,21 @@ test.skipIf(!BUILT)('first login from an app: Google, NIP, wrong code, right cod
   await page.getByRole('heading', { name: 'Mau buka yang mana?' }).waitFor()
   expect(await page.getByRole('link', { name: 'suaraku' }).getAttribute('href')).toBe(`${APPS.suaraku}/login`)
   await page.getByText('Pilih aplikasi untuk langsung masuk.').waitFor()
-  await page.getByText('khusus pengelola').waitFor()
+  expect(await page.getByRole('img').count()).toBe(0) // pictures say nothing extra to a screen reader
   await look(page, 'beranda')
   await page.setViewportSize({ width: 1200, height: 800 })
   await page.getByText('Ani Contoh').waitFor()
   await page.getByRole('link', { name: 'Kejadian' }).click()
-  await page.getByText('Akun terhubung').waitFor()
+  await page.getByRole('listitem').getByText('Akun terhubung').waitFor()
   await look(page, 'kejadian')
+  await page.getByLabel('Jenis kejadian').selectOption('Akun terhubung')
+  await page.getByRole('button', { name: 'Cari' }).click()
+  await page.getByRole('listitem').getByText('Kode dikirim').waitFor({ state: 'detached' })
+  await page.getByLabel('Cari nama').fill('tidak ada')
+  await page.getByRole('button', { name: 'Cari' }).click()
+  await page.getByText('Tidak ada kejadian yang cocok.').waitFor()
   await page.getByRole('link', { name: 'Pegawai' }).click()
+  await page.getByText('1 dari 2').waitFor()
   await page.getByLabel('Cari pegawai').fill('contoh')
   const [asked] = await Promise.all([
     page.waitForRequest((r) => r.method() === 'POST'),
@@ -156,11 +163,12 @@ test.skipIf(!BUILT)('first login from an app: Google, NIP, wrong code, right cod
   await page.getByRole('button', { name: 'Ya, lanjutkan' }).click()
   await page.getByRole('button', { name: 'Hapus admin' }).waitFor()
   await page.getByRole('link', { name: 'Kejadian' }).click()
-  await page.getByText('Admin ditambah').waitFor()
+  await page.getByRole('listitem').getByText('Admin ditambah').waitFor()
   expect(await sys.db.admin.count()).toBe(2)
 
   await page.getByRole('link', { name: 'Aplikasi' }).click()
   await page.getByRole('heading', { name: 'Aplikasi' }).waitFor()
+  await page.getByText('Halaman login tidak bisa dibuka (menjawab 500)').waitFor()
   await look(page, 'aplikasi')
   // The whole menu fits on the narrowest phone.
   await page.setViewportSize({ width: 320, height: 640 })
@@ -176,6 +184,11 @@ test.skipIf(!BUILT)('first login from an app: Google, NIP, wrong code, right cod
   await page.getByText('ID ini sudah dipakai').waitFor()
   await look(page, 'aplikasi-tambah')
   await page.getByLabel('ID aplikasi').fill('baru')
+  await page.getByLabel('Keterangan singkat').fill('Untuk uji')
+  await page.getByLabel('Logo').setInputFiles({ name: 'x.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('bukan gambar') })
+  await page.getByText('Logo ini tidak bisa dipakai.').waitFor()
+  await page.getByLabel('Logo').setInputFiles('src/assets/icon.svg')
+  await page.locator('form img[src^="data:"]').waitFor()
   await page.getByRole('button', { name: 'Simpan' }).click()
   await page.getByRole('heading', { name: 'Secret untuk Aplikasi Baru' }).waitFor()
   await page.getByText('ID: baru').waitFor()
@@ -187,10 +200,19 @@ test.skipIf(!BUILT)('first login from an app: Google, NIP, wrong code, right cod
   )
   await look(page, 'aplikasi-secret')
   await page.getByRole('button', { name: 'Sudah disimpan, tutup' }).click()
+  // Only the server's own picture is left now, and it opens.
+  const logo = page.locator('li img[src^="/api/logo/baru"]')
+  expect(await logo.evaluate((img: HTMLImageElement) => img.decode().then(() => img.naturalWidth))).toBe(192)
+  await page.getByRole('link', { name: 'Beranda' }).click()
+  await page.getByText('Untuk uji').waitFor()
+  await look(page, 'beranda-logo')
+  await page.getByRole('link', { name: 'Aplikasi', exact: true }).click()
   await page.getByRole('button', { name: 'Ubah Aplikasi Baru' }).click()
+  await page.getByLabel('Tampilkan di beranda').uncheck()
   await page.getByLabel('Alamat kembali').fill('https://pindah.example/cb')
   await page.getByRole('button', { name: 'Simpan' }).click()
   await page.getByText('https://pindah.example/cb').waitFor()
+  await page.getByText('Tidak di beranda').waitFor()
   await page.getByRole('button', { name: 'Matikan Aplikasi Baru' }).click()
   await look(page, 'aplikasi-matikan')
   await page.getByRole('button', { name: 'Ya, lanjutkan' }).click()
@@ -198,8 +220,16 @@ test.skipIf(!BUILT)('first login from an app: Google, NIP, wrong code, right cod
   await page.reload()
   expect(await page.getByText('ACCOUNTS_CLIENT_SECRET').count()).toBe(0)
   await page.getByRole('link', { name: 'Kejadian' }).click()
-  await page.getByText('Aplikasi dimatikan').waitFor()
-}, 90_000)
+  await page.getByRole('listitem').getByText('Aplikasi dimatikan').waitFor()
+
+  await page.getByRole('link', { name: 'Riwayat masuk' }).click()
+  await page.getByText('Chrome di Linux').waitFor()
+  await look(page, 'riwayat')
+  await page.getByRole('button', { name: 'Keluar dari semua perangkat' }).click()
+  await page.getByRole('button', { name: 'Ya, lanjutkan' }).click()
+  await page.getByRole('heading', { name: 'Satu kartu untuk semua.' }).waitFor()
+  expect(await sys.db.session.count({ where: { user: { link: { menaraId: 'm-0' } } } })).toBe(0)
+}, 120_000)
 
 test.skipIf(!BUILT)('the privacy page is open to everyone and linked from the login page', async () => {
   const { page } = await person('google-siapa-saja')
@@ -262,18 +292,22 @@ test.skipIf(!BUILT)('without an app, refused, and not an admin', async () => {
 }, 40_000)
 
 test.skipIf(!BUILT)('every answer has the security headers, and no cache keeps a personal page', async () => {
-  const css = /href="(\/[^"]+\.css)"/.exec(await (await fetch(`${ACCOUNTS}/masuk`)).text())![1]!
+  const html = await (await fetch(`${ACCOUNTS}/masuk`)).text()
+  const css = /href="(\/[^"]+\.css)"/.exec(html)![1]!
+  const icons = [...html.matchAll(/<link rel="(?:apple-touch-)?icon"[^>]*href="([^"]+)"/g)].map((link) => link[1]!)
+  expect(icons).toHaveLength(3)
   const expected: [string, number, RegExp?][] = [
     ['/', 200, /no-store/],
     ['/nip', 200, /no-store/],
     ['/admin', 404, /no-store/],
     ['/aplikasi', 404, /no-store/],
     ['/kejadian', 404, /no-store/],
+    ['/api/logo/tidak-ada', 404],
     ['/tidak-ada', 404, /no-store/],
     ['/masuk', 200],
     ['/api/auth/jwks', 200],
     ['/api/auth/link-social', 404],
-    [css, 200, /immutable/],
+    ...[css, ...icons].map((path): [string, number, RegExp] => [path, 200, /immutable/]),
   ]
   for (const [path, status, cache = /^/] of expected) {
     const { headers, status: got } = await fetch(`${ACCOUNTS}${path}`, { redirect: 'manual' })

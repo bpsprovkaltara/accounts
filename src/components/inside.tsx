@@ -58,6 +58,13 @@ export function Inside({ title, note, card, menu, below, children }: {
   )
 }
 
+const Mine = ({ email }: { email: string }) => (
+  <>
+    <SwitchAccount email={email} />
+    <Link to="/riwayat" viewTransition className="mt-2 inline-block text-[0.96875rem] text-content-primary underline underline-offset-4">Riwayat masuk</Link>
+  </>
+)
+
 /** The same frame with the visitor's own card in it. */
 export function MyPage({ me, ...page }: {
   me: { nama: string; email: string; admin: boolean }
@@ -69,11 +76,11 @@ export function MyPage({ me, ...page }: {
     <Inside
       {...page}
       card={<p className="head text-[1.6875rem]">{me.nama}</p>}
-      below={<SwitchAccount email={me.email} />}
+      below={<Mine email={me.email} />}
       menu={me.admin ? [{ to: '/', text: 'Beranda' }, { to: '/admin', text: 'Pegawai' }, { to: '/aplikasi', text: 'Aplikasi' }, { to: '/kejadian', text: 'Kejadian' }] : []}
     >
       {page.children}
-      <div className="mt-6 lg:hidden"><SwitchAccount email={me.email} /></div>
+      <div className="mt-6 lg:hidden"><Mine email={me.email} /></div>
     </Inside>
   )
 }

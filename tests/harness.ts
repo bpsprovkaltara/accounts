@@ -46,6 +46,7 @@ export const codeFor = (nomorHp: string) => eventually(() => codes(nomorHp).at(-
 export const menara = { people: [] as object[], total: undefined as number | undefined, status: 200, requests: 0, endless: false }
 
 function fakeNewReminder(request: Request) {
+  if (request.method !== 'POST') return new Response(null, { status: 500 }) // it has no pages, so an app with a login page that fails
   return request.json().then(async (body: { recipient: { phone: string }; message: string; idempotencyKey: string; sensitive: boolean }) => {
     await Bun.sleep(whatsApp.delay)
     if (whatsApp.down) return Response.json({ error: 'enqueue_failed' }, { status: 503 })
@@ -132,6 +133,7 @@ export async function startAll() {
   return {
     auth,
     db,
+    sendWhatsApp: createSendWhatsApp(outside),
     terminate,
     /** Makes a login the way Google does, for tests that do not need the whole flow. */
     person: async (name: string, menaraId?: string) => {

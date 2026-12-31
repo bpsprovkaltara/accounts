@@ -17,8 +17,10 @@ import { Route as KejadianRouteImport } from './routes/kejadian'
 import { Route as MasukRouteImport } from './routes/masuk'
 import { Route as NipRouteImport } from './routes/nip'
 import { Route as PrivasiRouteImport } from './routes/privasi'
+import { Route as RiwayatRouteImport } from './routes/riwayat'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
+import { Route as ApiLogoIdRouteImport } from './routes/api/logo.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -60,6 +62,11 @@ const PrivasiRoute = PrivasiRouteImport.update({
   path: '/privasi',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RiwayatRoute = RiwayatRouteImport.update({
+  id: '/riwayat',
+  path: '/riwayat',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiSplatRoute = ApiSplatRouteImport.update({
   id: '/api/$',
   path: '/api/$',
@@ -68,6 +75,11 @@ const ApiSplatRoute = ApiSplatRouteImport.update({
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiLogoIdRoute = ApiLogoIdRouteImport.update({
+  id: '/api/logo/$id',
+  path: '/api/logo/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -80,8 +92,10 @@ export interface FileRoutesByFullPath {
   '/masuk': typeof MasukRoute
   '/nip': typeof NipRoute
   '/privasi': typeof PrivasiRoute
+  '/riwayat': typeof RiwayatRoute
   '/api/$': typeof ApiSplatRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/logo/$id': typeof ApiLogoIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -92,8 +106,10 @@ export interface FileRoutesByTo {
   '/masuk': typeof MasukRoute
   '/nip': typeof NipRoute
   '/privasi': typeof PrivasiRoute
+  '/riwayat': typeof RiwayatRoute
   '/api/$': typeof ApiSplatRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/logo/$id': typeof ApiLogoIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -105,8 +121,10 @@ export interface FileRoutesById {
   '/masuk': typeof MasukRoute
   '/nip': typeof NipRoute
   '/privasi': typeof PrivasiRoute
+  '/riwayat': typeof RiwayatRoute
   '/api/$': typeof ApiSplatRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/logo/$id': typeof ApiLogoIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -119,8 +137,10 @@ export interface FileRouteTypes {
     | '/masuk'
     | '/nip'
     | '/privasi'
+    | '/riwayat'
     | '/api/$'
     | '/api/health'
+    | '/api/logo/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -131,8 +151,10 @@ export interface FileRouteTypes {
     | '/masuk'
     | '/nip'
     | '/privasi'
+    | '/riwayat'
     | '/api/$'
     | '/api/health'
+    | '/api/logo/$id'
   id:
     | '__root__'
     | '/'
@@ -143,8 +165,10 @@ export interface FileRouteTypes {
     | '/masuk'
     | '/nip'
     | '/privasi'
+    | '/riwayat'
     | '/api/$'
     | '/api/health'
+    | '/api/logo/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -156,8 +180,10 @@ export interface RootRouteChildren {
   MasukRoute: typeof MasukRoute
   NipRoute: typeof NipRoute
   PrivasiRoute: typeof PrivasiRoute
+  RiwayatRoute: typeof RiwayatRoute
   ApiSplatRoute: typeof ApiSplatRoute
   ApiHealthRoute: typeof ApiHealthRoute
+  ApiLogoIdRoute: typeof ApiLogoIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -218,6 +244,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PrivasiRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/riwayat': {
+      id: '/riwayat'
+      path: '/riwayat'
+      fullPath: '/riwayat'
+      preLoaderRoute: typeof RiwayatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/$': {
       id: '/api/$'
       path: '/api/$'
@@ -232,6 +265,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiHealthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/logo/$id': {
+      id: '/api/logo/$id'
+      path: '/api/logo/$id'
+      fullPath: '/api/logo/$id'
+      preLoaderRoute: typeof ApiLogoIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -244,8 +284,10 @@ const rootRouteChildren: RootRouteChildren = {
   MasukRoute: MasukRoute,
   NipRoute: NipRoute,
   PrivasiRoute: PrivasiRoute,
+  RiwayatRoute: RiwayatRoute,
   ApiSplatRoute: ApiSplatRoute,
   ApiHealthRoute: ApiHealthRoute,
+  ApiLogoIdRoute: ApiLogoIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -1,3 +1,11 @@
+import { useState, useTransition } from 'react'
+import { smallButton } from './look'
+import { Message } from './message'
+import { events } from '@/functions'
+import { Button } from '@/ui/button'
+import { Input } from '@/ui/input'
+import { Label } from '@/ui/label'
+
 const LABEL: Record<string, string> = {
   code_sent: 'Kode dikirim',
   code_not_sent: 'Kode tidak dikirim',
@@ -14,7 +22,8 @@ const LABEL: Record<string, string> = {
   app_on: 'Aplikasi dinyalakan',
   app_off: 'Aplikasi dimatikan',
 }
-const REASON: Record<string, string> = {
+export const REASON: Record<string, string> = {
+  nip_wrong: 'NIP bukan 18 angka',
   nip_shared: 'NIP dipakai dua pegawai',
   already_linked: 'sudah terhubung dengan akun lain',
   no_number: 'nomor WhatsApp kosong di Menara',
@@ -37,8 +46,56 @@ const DOT: Partial<Record<string, string>> = {
 
 type Event = { id: string; at: string; action: string; detail: string | null; oleh: string | null; tentang: string | null }
 
-export function EventList({ log }: { log: Event[] }) {
-  if (!log.length) return <p className="rounded-2xl bg-white px-6 py-5 text-content-secondary">Belum ada kejadian.</p>
+const field = 'h-13 w-full rounded-xl bg-white px-4.5 text-[1.0625rem]'
+
+/** The events with a search above them. `first` is what the page loaded; everything after that is asked for here. */
+export function Events({ first }: { first: { log: Event[]; more: boolean } }) {
+  const [text, setText] = useState('')
+  const [action, setAction] = useState('')
+  /** What the list below was asked with; the fields may have changed since. */
+  const [asked, setAsked] = useState({ text: '', action: '' })
+  // Until something is asked, what the page loaded: that can be refreshed while this is open.
+  const [found, setFound] = useState<typeof first | null>(null)
+  const { log, more } = found ?? first
+  const [failed, setFailed] = useState(false)
+  const [busy, start] = useTransition()
+
+  const load = (filter: typeof asked, before?: string) =>
+    start(async () => {
+      setFailed(false)
+      try {
+        const next = await events({ data: { ...filter, before } })
+        setFound({ log: before ? [...log, ...next.log] : next.log, more: next.more })
+        setAsked(filter)
+      } catch {
+        setFailed(true)
+      }
+    })
+  return (
+    <section className="space-y-5">
+      <form className="grid items-end gap-2.5 lg:max-w-220 lg:grid-cols-[1fr_17rem_auto]" onSubmit={(e) => { e.preventDefault(); load({ text, action }) }}>
+        <div className="space-y-2">
+          <Label htmlFor="cari" className="font-semibold">Cari nama atau aplikasi</Label>
+          <Input id="cari" type="search" value={text} onChange={(e) => setText(e.target.value)} maxLength={100} autoComplete="off" className={field} />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="jenis" className="font-semibold">Jenis kejadian</Label>
+          <select id="jenis" value={action} onChange={(e) => setAction(e.target.value)} className={`${field} border border-input outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2`}>
+            <option value="">Semua</option>
+            {Object.entries(LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </div>
+        <Button type="submit" className="h-13 rounded-xl px-7 text-[1.0625rem] font-semibold" loading={busy}>Cari</Button>
+      </form>
+      {failed && <Message>Tidak berhasil. Muat ulang halaman ini, lalu coba lagi.</Message>}
+      <EventList log={log} empty={asked.text || asked.action ? 'Tidak ada kejadian yang cocok.' : undefined} />
+      {more && <Button className={smallButton} variant="tertiary" loading={busy} onClick={() => load(asked, log.at(-1)?.id)}>Tampilkan yang lebih lama</Button>}
+    </section>
+  )
+}
+
+export function EventList({ log, empty = 'Belum ada kejadian.' }: { log: Event[]; empty?: string }) {
+  if (!log.length) return <p role="status" className="rounded-2xl bg-white px-6 py-5 text-content-secondary">{empty}</p>
   return (
     <ul className="stagger @container m-0 list-none divide-y divide-border rounded-2xl bg-white px-4.5 py-1 lg:px-6">
       {log.map(({ id, at, action, detail, oleh, tentang }) => (
