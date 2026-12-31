@@ -179,7 +179,8 @@ test('an app can be hidden from the home page, and gets a description and a logo
 
     await changeApp(sys, 'ani', ACCOUNTS, { ...baru, text: 'Untuk uji' }) // says nothing about the logo
     const shown = await home()
-    expect(shown).toMatchObject({ text: 'Untuk uji', logo: expect.stringMatching(/^\/api\/logo\/baru\?v=\d+$/) })
+    expect(shown?.text).toBe('Untuk uji')
+    expect(shown?.logo).toMatch(/^\/api\/logo\/baru\?v=\d+$/)
     const picture = await logoResponse(db, 'baru')
     expect(picture.headers.get('content-type')).toBe('image/png')
     expect(Buffer.from(await picture.arrayBuffer()).toString('base64')).toBe(PNG)
