@@ -81,6 +81,34 @@ model AuditLog {
   @@map("audit_log")
 }
 
+/// What an admin adds to an app. Its own table, because OauthClient belongs to Better Auth. No row means: nothing added.
+model AppDetail {
+  clientId    String      @id @map("client_id")
+  description String?
+  /// Not on the home page; logging in works.
+  hidden      Boolean     @default(false)
+  /// WebP or PNG, made small by the browser.
+  logo        Bytes?
+  /// When the logo was chosen; part of its address, so a browser can keep it.
+  logoAt      DateTime?   @map("logo_at") @db.Timestamptz
+  client      OauthClient @relation(fields: [clientId], references: [clientId], onDelete: Cascade)
+
+  @@map("app_detail")
+}
+
+/// Shown to the person themselves; kept for 90 days.
+model LoginLog {
+  id        BigInt   @id @default(autoincrement())
+  at        DateTime @default(now()) @db.Timestamptz
+  userId    String   @map("user_id")
+  userAgent String?  @map("user_agent")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, at])
+  @@index([at])
+  @@map("login_log")
+}
+
 /// Always one row.
 model SyncState {
   id            Int      @id @default(1)
@@ -107,6 +135,7 @@ model User {
   oauthConsents      OauthConsent[]
   link               PegawaiLink?
   linkCodes          LinkCode[]
+  logins             LoginLog[]
 
   @@map("user")
 }
@@ -212,6 +241,7 @@ model OauthClient {
   referenceId                      String?
   metadata                         Json?
   user                             User?                 @relation(fields: [userId], references: [id], onDelete: SetNull)
+  detail                           AppDetail?
   oauthClientResources             OauthClientResource[]
   oauthRefreshTokens               OauthRefreshToken[]
   oauthAccessTokens                OauthAccessToken[]

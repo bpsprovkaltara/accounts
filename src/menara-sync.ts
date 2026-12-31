@@ -5,6 +5,8 @@ import { type Db, lock } from './db'
 import { ALLOWED_STATUS } from './pegawai'
 
 const NEVER_LINKED_DAYS = 7
+/** Also a promise on the privacy page. */
+const LOGIN_LOG_DAYS = 90
 const MAX_PAGES = 50
 
 // Only the fields the login needs. Menara may add others at any time. Not stricter than Menara itself: one
@@ -116,6 +118,8 @@ export async function syncMenara(db: Db, config: MenaraConfig): Promise<{ total:
       })
       for (const expired of [tx.session, tx.verification, tx.oauthAccessToken] as { deleteMany(args: object): Promise<unknown> }[])
         await expired.deleteMany({ where: { expiresAt: { lt: now } } })
+
+      await tx.loginLog.deleteMany({ where: { at: { lt: new Date(now.getTime() - LOGIN_LOG_DAYS * 24 * 60 * 60 * 1000) } } })
 
       await tx.syncState.upsert({ where: { id: 1 }, create: { lastSuccessAt: now }, update: { lastSuccessAt: now } })
       return { total: snapshot.length, ended: ended.length }

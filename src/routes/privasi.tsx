@@ -34,6 +34,7 @@ const PARTS: { title: string; text?: string; points?: string[] }[] = [
       'Akun Google yang terhubung: sampai hubungannya dilepas.',
       'Akun Google yang tidak pernah dihubungkan: dihapus setelah sekitar 7 hari.',
       'Sesi masuk: berakhir paling lama 12 jam.',
+      'Riwayat masuk, yaitu waktu dan jenis peramban: 90 hari, atau sampai akun Google dilepas. Anda bisa melihatnya di halaman Riwayat masuk.',
       'Catatan kejadian penting: tetap disimpan untuk pemeriksaan keamanan, dengan alamat email yang disamarkan.',
     ],
   },
@@ -46,7 +47,7 @@ const PARTS: { title: string; text?: string; points?: string[] }[] = [
 function Privasi() {
   return (
     <Inside
-      title="Kebijakan privasi" note="Berlaku sejak 29 Desember 2026."
+      title="Kebijakan privasi" note="Berlaku sejak 31 Desember 2026."
       card={<><p className="head text-[1.6875rem]">Kebijakan privasi</p><p className="mt-1.5 text-[0.96875rem] text-content-secondary">Terbuka untuk semua orang.</p></>}
       menu={[{ to: '/masuk', text: 'Ke halaman masuk' }]}
     >

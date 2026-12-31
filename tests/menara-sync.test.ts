@@ -54,6 +54,14 @@ test('losing access ends the login, for a status and for someone who is gone; CU
   expect(await sys.db.pegawaiLink.count()).toBe(3)
 })
 
+test('the list of logins is kept for 90 days', async () => {
+  await sys.person('ani')
+  const daysAgo = (days: number) => ({ userId: 'ani', at: new Date(Date.now() - days * 86_400_000) })
+  await sys.db.loginLog.createMany({ data: [daysAgo(91), daysAgo(89)] })
+  await sync()
+  expect(await sys.db.loginLog.count()).toBe(1)
+})
+
 test('an empty, short, broken or refused answer changes nothing', async () => {
   await sync()
   await sys.person('ani', ID.ani)

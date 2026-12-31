@@ -14,8 +14,9 @@ function createServer() {
     baseURL: config.PUBLIC_URL,
     google: { clientId: config.GOOGLE_CLIENT_ID, clientSecret: config.GOOGLE_CLIENT_SECRET },
   })
-  const handler = createHandler({ auth, db, secret, origin: config.PUBLIC_URL, sendWhatsApp: createSendWhatsApp(config) })
-  return { config, db, auth, handler }
+  const sendWhatsApp = createSendWhatsApp(config)
+  const handler = createHandler({ auth, db, secret, origin: config.PUBLIC_URL, sendWhatsApp })
+  return { config, db, auth, handler, sendWhatsApp }
 }
 
 const shared = globalThis as { accountsServer?: ReturnType<typeof createServer> }

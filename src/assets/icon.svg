@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <clipPath id="a"><rect width="64" height="64" rx="15"/></clipPath>
+  <g clip-path="url(#a)">
+    <path fill="#0093dd" d="M0 0h64v64H0z"/>
+    <circle cx="32" cy="20" r="10" fill="#fff"/>
+    <path fill="#fff" d="M11 64V55c0-12 9-19 21-19s21 7 21 19v9z"/>
+    <path fill="#eb891b" d="M-2 51C22 57 48 47 66 27v10C48 56 22 66-2 60z"/>
+    <path fill="#68b92e" d="M-2 60C22 66 48 56 66 37v30H-2z"/>
+  </g>
+</svg>

@@ -59,14 +59,40 @@ export async function saveApp(db: Db | Tx, { logoutUris, ...input }: AppInput): 
   return secret
 }
 
-/** The apps on the home page: their name, and their login page, also for an app that was saved with another address. */
+/** The login page of an app, also for one that was saved with another address. */
+export const loginPage = (redirectUris: string[]) => URL.parse('/login', redirectUris[0])?.href
+
+/** The address of a logo; another logo gets another address. */
+export const logoAddress = (clientId: string, logoAt: Date | null | undefined) =>
+  logoAt ? `/api/logo/${clientId}?v=${logoAt.getTime()}` : null
+
+const MAX_LOGO_BYTES = 150_000
+
+/** The type of a picture by its first bytes, or null when it is no logo we show. Never SVG: that can hold a script. */
+export function logoType(bytes: Uint8Array): 'image/webp' | 'image/png' | null {
+  if (bytes.length > MAX_LOGO_BYTES) return null
+  const start = Buffer.from(bytes.subarray(0, 12)).toString('latin1')
+  if (start.startsWith('RIFF') && start.endsWith('WEBP')) return 'image/webp'
+  return start.startsWith('\x89PNG\r\n\x1a\n') ? 'image/png' : null
+}
+
+/** For everyone: a logo is no secret, and the home page shows it. */
+export async function logoResponse(db: Db, clientId: string): Promise<Response> {
+  const logo = (await db.appDetail.findUnique({ where: { clientId }, select: { logo: true } }))?.logo
+  const type = logo && logoType(logo)
+  if (!type) return new Response('Not found', { status: 404 })
+  return new Response(logo, { headers: { 'content-type': type, 'cache-control': 'public, max-age=31536000, immutable' } })
+}
+
+/** The apps on the home page. */
 export async function connectedApps(db: Db) {
   const rows = await db.oauthClient.findMany({
-    where: { disabled: false },
-    select: { clientId: true, name: true, postLogoutRedirectUris: true },
+    where: { disabled: false, OR: [{ detail: null }, { detail: { hidden: false } }] },
+    select: { clientId: true, name: true, redirectUris: true, detail: { select: { description: true, logoAt: true } } },
     orderBy: { name: 'asc' },
   })
-  return rows.flatMap(({ clientId, name, postLogoutRedirectUris: [url] }) =>
-    url ? [{ id: clientId, name: name ?? clientId, url: new URL('/login', url).href }] : [],
-  )
+  return rows.flatMap(({ clientId, name, redirectUris, detail }) => {
+    const url = loginPage(redirectUris)
+    return url ? [{ id: clientId, name: name ?? clientId, url, text: detail?.description ?? null, logo: logoAddress(clientId, detail?.logoAt) }] : []
+  })
 }

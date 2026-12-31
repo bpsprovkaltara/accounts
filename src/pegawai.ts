@@ -16,7 +16,7 @@ const REQUESTS_PER_ADDRESS_PER_HOUR = 60
 export const ALLOWED_STATUS = ['AKTIF', 'CUTI']
 
 const allowed = { deleted: false, status: { in: ALLOWED_STATUS } }
-const hoursAgo = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000)
+export const hoursAgo = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000)
 
 export type LinkState = 'unlinked' | 'refused' | 'allowed'
 
@@ -40,7 +40,7 @@ export function maskEmail(email: string): string {
 }
 
 const sending = new Set<Promise<void>>()
-function sendLater(what: string, work: Promise<void>) {
+export function sendLater(what: string, work: Promise<void>) {
   const done = work.catch((error) => logFailure(what, error)).finally(() => sending.delete(done))
   sending.add(done)
 }

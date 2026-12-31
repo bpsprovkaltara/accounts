@@ -77,7 +77,8 @@ export function createAuth({ db, baseURL, secret, google }: AuthConfig) {
       account: { create: { before: withoutGoogleTokens }, update: { before: withoutGoogleTokens } },
       session: {
         create: {
-          after: async ({ userId }) => {
+          after: async ({ userId, userAgent }) => {
+            await db.loginLog.create({ data: { userId, userAgent: typeof userAgent === 'string' ? userAgent.slice(0, 500) : null } })
             const menaraId = await allowedPegawai(db, userId)
             if (menaraId && (await db.admin.count({ where: { menaraId } })))
               await audit(db, 'admin_login', { actorId: menaraId, menaraId })

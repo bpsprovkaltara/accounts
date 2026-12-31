@@ -33,7 +33,7 @@ The secret is shown once, as three settings for the app. On the same page:
 
 | Button | What happens |
 |---|---|
-| Ubah | Another name or callback; the secret stays |
+| Ubah | Another name, callback, description or logo, or hide it from the home page; the secret stays |
 | Secret baru | The old secret stops at once, so the app cannot log anyone in until it has the new one |
 | Matikan | No new logins, and the app leaves the home page. Sessions already open in the app stay |
 
@@ -45,8 +45,18 @@ bun cli.js app suaraku Suaraku \
   https://suaraku.example/api/auth/callback/accounts https://suaraku.example/login
 ```
 
-The app also appears on the home page, linked to the login page. With the client ID `kinara`, `menara`, `suaraku`,
-`sigura` or `new-reminder` it gets its own picture and description (`src/components/app-list.tsx`).
+The app also appears on the home page, linked to the login page, unless "Tampilkan di beranda" is off. Logging in works
+either way, so leave it off while the app is being tested. Without an uploaded logo, `kinara`, `menara`, `suaraku` and `sigura`
+use their own (`src/components/app-logo.ts`).
+
+The page asks every app that is on for its login page, from the server. An error or no answer within 8 seconds shows
+"Halaman login tidak bisa dibuka".
+
+## Messages to admins
+
+All admins get a WhatsApp message when somebody becomes or stops being an admin, and when an app is added, gets another
+callback or secret, or is switched off. The person who did it gets one too, in case it was somebody else with their
+account. A message that fails is on the page Kejadian. The commands in the terminal send none.
 
 ## Routine work
 
@@ -61,7 +71,8 @@ The app also appears on the home page, linked to the login page. With the client
 
 ## When someone cannot link
 
-The page Kejadian shows why a code was not sent.
+The page Pegawai lists beforehand who cannot link because of their data in Menara. The page Kejadian shows why a code was
+not sent.
 
 | Reason | What to do |
 |---|---|
