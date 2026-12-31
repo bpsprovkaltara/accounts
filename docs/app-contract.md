@@ -41,7 +41,7 @@ already knows.
 | ID token | RS256, valid 12 hours, claim `menara_id` |
 | Not available | Userinfo, refresh tokens, consent, self-registration |
 
-The client ID and secret come from [the server command](operations.md#add-an-app).
+The client ID and secret come from [the page Aplikasi](operations.md#add-an-app).
 
 Auth.js 5:
 

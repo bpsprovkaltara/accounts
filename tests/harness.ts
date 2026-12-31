@@ -92,7 +92,7 @@ export async function startAll() {
   const google = { clientId: 'google-client', clientSecret: 'google-secret' }
   const auth = createAuth({ db, baseURL: ACCOUNTS, secret, google })
   for (const app of Object.keys(APPS) as App[])
-    SECRETS[app] = await saveApp(auth, { clientId: app, name: app, redirectUris: [redirectUri(app)], logoutUris: [`${APPS[app]}/login`] })
+    SECRETS[app] = await saveApp(db, { clientId: app, name: app, redirectUris: [redirectUri(app)], logoutUris: [`${APPS[app]}/login`] })
 
   const servers = [
     Bun.serve({ port: 4601, fetch: suaraku }),

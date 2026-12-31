@@ -1,3 +1,4 @@
+import { addresses, callbackAddress, createSecret, newApp } from './apps'
 import { audit } from './audit'
 import { type Db, lock } from './db'
 import { ALLOWED_STATUS, allowedPegawai } from './pegawai'
@@ -80,5 +81,66 @@ export async function removeAdmin(db: Db, userId: string, menaraId: string): Pro
     if (!(await tx.admin.count({ where: { menaraId: actorId } }))) throw new Error('Not an admin')
     const { count } = await tx.admin.deleteMany({ where: { menaraId } })
     if (count) await audit(tx, 'admin_removed', { actorId, menaraId })
+  })
+}
+
+/** Every app, also those that are off. Never the hash of a secret. */
+export async function listApps(db: Db, userId: string) {
+  await requireAdmin(db, userId)
+  const rows = await db.oauthClient.findMany({
+    select: { clientId: true, name: true, redirectUris: true, disabled: true },
+    orderBy: { name: 'asc' },
+  })
+  return rows.map(({ clientId, name, redirectUris, disabled }) => ({ clientId, name: name ?? clientId, callback: redirectUris[0] ?? '', on: !disabled }))
+}
+
+type AppForm = { clientId: string; name: string; callback: string }
+/** What is wrong with the form, or the secret of a new app. */
+type Saved = { problem?: 'address' | 'used'; secret?: string }
+
+/** Returns the secret, once. An ID that exists is refused: replacing it would stop the logins of that app. */
+export async function addApp(db: Db, userId: string, publicUrl: string, { clientId, name, callback }: AppForm): Promise<Saved> {
+  const actorId = await requireAdmin(db, userId)
+  const address = callbackAddress(publicUrl, callback)
+  if (!address) return { problem: 'address' }
+  const { secret, clientSecret } = createSecret()
+  return db.$transaction(async (tx) => {
+    const data = newApp({ clientId, name, redirectUris: [address] }, clientSecret)
+    const { count } = await tx.oauthClient.createMany({ data, skipDuplicates: true })
+    if (!count) return { problem: 'used' }
+    await audit(tx, 'app_saved', { actorId, detail: `${clientId}: ${address}` })
+    return { secret }
+  })
+}
+
+/** Changes the name and the address; the secret stays. */
+export async function changeApp(db: Db, userId: string, publicUrl: string, { clientId, name, callback }: AppForm): Promise<Saved> {
+  const actorId = await requireAdmin(db, userId)
+  const address = callbackAddress(publicUrl, callback)
+  if (!address) return { problem: 'address' }
+  await db.$transaction(async (tx) => {
+    await tx.oauthClient.update({ where: { clientId }, data: { name, ...addresses([address]), updatedAt: new Date() } })
+    await audit(tx, 'app_saved', { actorId, detail: `${clientId}: ${address}` })
+  })
+  return {}
+}
+
+/** Returns the new secret, once. The old one stops at once. */
+export async function renewSecret(db: Db, userId: string, clientId: string) {
+  const actorId = await requireAdmin(db, userId)
+  const { secret, clientSecret } = createSecret()
+  await db.$transaction(async (tx) => {
+    await tx.oauthClient.update({ where: { clientId }, data: { clientSecret, updatedAt: new Date() } })
+    await audit(tx, 'app_secret', { actorId, detail: clientId })
+  })
+  return { secret }
+}
+
+/** An app that is off gets no new logins and is not on the home page. */
+export async function switchApp(db: Db, userId: string, clientId: string, on: boolean): Promise<void> {
+  const actorId = await requireAdmin(db, userId)
+  await db.$transaction(async (tx) => {
+    const { count } = await tx.oauthClient.updateMany({ where: { clientId, disabled: on }, data: { disabled: !on, updatedAt: new Date() } })
+    if (count) await audit(tx, on ? 'app_on' : 'app_off', { actorId, detail: clientId })
   })
 }

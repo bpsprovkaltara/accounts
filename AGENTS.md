@@ -29,7 +29,8 @@ smallest change and a test that fails without it.
 | `src/start-entry.ts` | Entry of TanStack Start; starts the Menara sync |
 | `src/main.ts` | The server that is shipped: files, headers, clean stop |
 | `src/ui/`, `src/styles/bps-tokens.css` | Copies from the BPS design system; fix them there |
-| `scripts/cli.ts` | First admin and apps, run in the container |
+| `src/apps.ts` | How an app is stored: its secret and its addresses |
+| `scripts/cli.ts` | First admin, and apps when nobody can open the admin pages; run in the container |
 
 ## Invariants and security
 
@@ -42,6 +43,7 @@ smallest change and a test that fails without it.
 - `/api/nip/kirim` answers the same for every NIP, equally fast. The reason goes to the audit log only.
 - Never log or store a code, a phone number, a NIP or a full email outside their own tables. Error messages
   must not quote answers from Menara.
+- The secret of an app is shown once, to the admin who made it. Only its hash is stored; never log it.
 - The Menara sync stops on an empty or incomplete answer and changes nothing.
 - Times are stored in UTC; `src/db.ts` sets the connection to it.
 
@@ -58,7 +60,7 @@ smallest change and a test that fails without it.
 | Change | Check |
 |---|---|
 | Documentation | Links and commands |
-| `src/pegawai.ts`, `src/menara-sync.ts`, `src/admin.ts` | `bun run check`, `bun run test` |
+| `src/pegawai.ts`, `src/menara-sync.ts`, `src/admin.ts`, `src/apps.ts` | `bun run check`, `bun run test` |
 | `src/auth.ts`, `src/handler.ts`, `src/functions.ts`, pages, build, TanStack Start or Better Auth | `bun run check`, `bun run test`, then the built tests |
 | Schema | A new migration, and `tests/unit/schema.test.ts` |
 

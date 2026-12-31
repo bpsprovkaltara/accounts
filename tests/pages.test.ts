@@ -18,7 +18,7 @@ beforeAll(async () => {
   })
   await sys.db.admin.create({ data: { menaraId: 'm-0' } })
   // The card with the longest text.
-  await saveApp(sys.auth, {
+  await saveApp(sys.db, {
     clientId: 'new-reminder', name: 'New Reminders',
     redirectUris: ['http://localhost:4605/cb'], logoutUris: ['http://localhost:4605/login'],
   })
@@ -158,7 +158,48 @@ test.skipIf(!BUILT)('first login from an app: Google, NIP, wrong code, right cod
   await page.getByRole('link', { name: 'Kejadian' }).click()
   await page.getByText('Admin ditambah').waitFor()
   expect(await sys.db.admin.count()).toBe(2)
-}, 60_000)
+
+  await page.getByRole('link', { name: 'Aplikasi' }).click()
+  await page.getByRole('heading', { name: 'Aplikasi' }).waitFor()
+  await look(page, 'aplikasi')
+  // The whole menu fits on the narrowest phone.
+  await page.setViewportSize({ width: 320, height: 640 })
+  const last = (await page.getByRole('link', { name: 'Kejadian' }).boundingBox())!
+  expect(last.x + last.width).toBeLessThanOrEqual(320)
+  await page.setViewportSize({ width: 1200, height: 800 })
+  await page.getByRole('button', { name: 'Tambah aplikasi' }).click()
+  await page.getByLabel('Nama').fill('Aplikasi Baru')
+  await page.getByLabel('ID aplikasi').fill('suaraku')
+  await page.getByLabel('Alamat kembali').fill('https://baru.example/api/auth/callback/accounts')
+  await page.getByText('ada di https://baru.example/login.').waitFor()
+  await page.getByRole('button', { name: 'Simpan' }).click()
+  await page.getByText('ID ini sudah dipakai').waitFor()
+  await look(page, 'aplikasi-tambah')
+  await page.getByLabel('ID aplikasi').fill('baru')
+  await page.getByRole('button', { name: 'Simpan' }).click()
+  await page.getByRole('heading', { name: 'Secret untuk Aplikasi Baru' }).waitFor()
+  await page.getByText('ID: baru').waitFor()
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: ACCOUNTS })
+  await page.getByRole('button', { name: 'Salin' }).click()
+  await page.getByText('Tersalin.').waitFor()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(
+    new RegExp(`^ACCOUNTS_URL=${ACCOUNTS}\nACCOUNTS_CLIENT_ID=baru\nACCOUNTS_CLIENT_SECRET=[0-9a-f]{64}$`),
+  )
+  await look(page, 'aplikasi-secret')
+  await page.getByRole('button', { name: 'Sudah disimpan, tutup' }).click()
+  await page.getByRole('button', { name: 'Ubah Aplikasi Baru' }).click()
+  await page.getByLabel('Alamat kembali').fill('https://pindah.example/cb')
+  await page.getByRole('button', { name: 'Simpan' }).click()
+  await page.getByText('https://pindah.example/cb').waitFor()
+  await page.getByRole('button', { name: 'Matikan Aplikasi Baru' }).click()
+  await look(page, 'aplikasi-matikan')
+  await page.getByRole('button', { name: 'Ya, lanjutkan' }).click()
+  await page.getByText('Mati', { exact: true }).waitFor()
+  await page.reload()
+  expect(await page.getByText('ACCOUNTS_CLIENT_SECRET').count()).toBe(0)
+  await page.getByRole('link', { name: 'Kejadian' }).click()
+  await page.getByText('Aplikasi dimatikan').waitFor()
+}, 90_000)
 
 test.skipIf(!BUILT)('the privacy page is open to everyone and linked from the login page', async () => {
   const { page } = await person('google-siapa-saja')
@@ -202,8 +243,8 @@ test.skipIf(!BUILT)('without an app, refused, and not an admin', async () => {
   await sys.db.admin.deleteMany({ where: { menaraId: 'm-1' } })
   await page.goto(ACCOUNTS)
   await page.getByRole('link', { name: 'suaraku' }).waitFor()
-  expect(await page.getByRole('link', { name: /Pegawai|Kejadian/ }).count()).toBe(0)
-  for (const path of ['/admin', '/kejadian']) expect((await page.goto(ACCOUNTS + path))?.status()).toBe(404)
+  expect(await page.getByRole('link', { name: /Pegawai|Aplikasi|Kejadian/ }).count()).toBe(0)
+  for (const path of ['/admin', '/aplikasi', '/kejadian']) expect((await page.goto(ACCOUNTS + path))?.status()).toBe(404)
 
   await sys.db.pegawai.update({ where: { menaraId: 'm-1' }, data: { status: 'PINDAH' } })
   await pressMasuk(page)
@@ -226,6 +267,7 @@ test.skipIf(!BUILT)('every answer has the security headers, and no cache keeps a
     ['/', 200, /no-store/],
     ['/nip', 200, /no-store/],
     ['/admin', 404, /no-store/],
+    ['/aplikasi', 404, /no-store/],
     ['/kejadian', 404, /no-store/],
     ['/tidak-ada', 404, /no-store/],
     ['/masuk', 200],

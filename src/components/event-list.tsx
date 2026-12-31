@@ -10,6 +10,9 @@ const LABEL: Record<string, string> = {
   admin_removed: 'Admin dihapus',
   link_reset: 'Hubungan direset',
   app_saved: 'Aplikasi disimpan',
+  app_secret: 'Secret aplikasi diganti',
+  app_on: 'Aplikasi dinyalakan',
+  app_off: 'Aplikasi dimatikan',
 }
 const REASON: Record<string, string> = {
   nip_shared: 'NIP dipakai dua pegawai',
@@ -29,6 +32,7 @@ const DOT: Partial<Record<string, string>> = {
   code_guessed: 'bg-[#eb891b]',
   notice_not_sent: 'bg-[#eb891b]',
   access_ended: 'bg-destructive',
+  app_off: 'bg-destructive',
 }
 
 type Event = { id: string; at: string; action: string; detail: string | null; oleh: string | null; tentang: string | null }
@@ -47,7 +51,7 @@ export function EventList({ log }: { log: Event[] }) {
             <span className="tabular-nums @2xl:order-first">{at}</span>
             <span className="text-content-primary @max-2xl:pl-4.75">{tentang ?? '–'}</span>
             <span className="@max-2xl:text-right">oleh {oleh ?? 'Sistem'}</span>
-            {detail && <span className="@max-2xl:col-span-2 @max-2xl:pl-4.75 @2xl:col-start-2 @2xl:col-end-5">{REASON[detail] ?? detail}</span>}
+            {detail && <span className="wrap-anywhere @max-2xl:col-span-2 @max-2xl:pl-4.75 @2xl:col-start-2 @2xl:col-end-5">{REASON[detail] ?? detail}</span>}
           </div>
         </li>
       ))}

@@ -1,7 +1,7 @@
 import { notFound, redirect } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
-import { addAdmin, adminId, recentAudit, removeAdmin, resetLink, searchPegawai } from '@/admin'
+import { addAdmin, addApp, adminId, changeApp, listApps, recentAudit, removeAdmin, renewSecret, resetLink, searchPegawai, switchApp } from '@/admin'
 import { connectedApps } from '@/apps'
 import { syncIsFresh } from '@/menara-sync'
 import { linkState } from '@/pegawai'
@@ -52,6 +52,11 @@ export const eventsPage = createServerFn().handler(async () => {
   return { me, log: (await recentAudit(db, id)).map((entry) => ({ ...entry, at: time.format(entry.at) })) }
 })
 
+export const appsPage = createServerFn().handler(async () => {
+  const { db, userId: id, me } = await adminOnly()
+  return { me, apps: await listApps(db, id), publicUrl: server().config.PUBLIC_URL }
+})
+
 // Each function in admin.ts checks again that this person is an admin.
 const userId = async () => (await currentUser())?.id ?? ''
 
@@ -65,3 +70,20 @@ export type Change = keyof typeof CHANGES
 export const change = createServerFn({ method: 'POST' })
   .validator(z.object({ what: z.enum(['reset', 'tambah', 'hapus']), menaraId: z.string() }))
   .handler(async ({ data }) => CHANGES[data.what](server().db, await userId(), data.menaraId))
+
+const clientId = z.string().regex(/^[a-z0-9][a-z0-9-]{1,39}$/)
+
+export const saveApp = createServerFn({ method: 'POST' })
+  .validator(z.object({ add: z.boolean(), clientId, name: z.string().trim().min(1).max(60), callback: z.string().max(500) }))
+  .handler(async ({ data: { add, ...form } }) => {
+    const { db, config } = server()
+    return (add ? addApp : changeApp)(db, await userId(), config.PUBLIC_URL, form)
+  })
+
+export const newSecret = createServerFn({ method: 'POST' })
+  .validator(clientId)
+  .handler(async ({ data }) => renewSecret(server().db, await userId(), data))
+
+export const turnApp = createServerFn({ method: 'POST' })
+  .validator(z.object({ clientId, on: z.boolean() }))
+  .handler(async ({ data }) => switchApp(server().db, await userId(), data.clientId, data.on))

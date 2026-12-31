@@ -25,19 +25,25 @@ if the server could be reached directly.
 
 ## Add an app
 
-Register apps only after the version of Accounts that adds the `logged_out=1` address is released. In the
-container's terminal:
+An admin does this on the page Aplikasi. It asks for a name, a client ID that never changes, and the app's callback.
+The callback must use https. The app's login page must be `/login` on the same origin: it is the link on the home page,
+because `/` is a public page in some apps. `/login?logged_out=1` is registered with it.
+
+The secret is shown once, as three settings for the app. On the same page:
+
+| Button | What happens |
+|---|---|
+| Ubah | Another name or callback; the secret stays |
+| Secret baru | The old secret stops at once, so the app cannot log anyone in until it has the new one |
+| Matikan | No new logins, and the app leaves the home page. Sessions already open in the app stay |
+
+Everything is recorded on the page Kejadian. When no admin can log in, the container's terminal does the same. For an
+app that exists, this gives a new secret and turns it on:
 
 ```sh
 bun cli.js app suaraku Suaraku \
   https://suaraku.example/api/auth/callback/accounts https://suaraku.example/login
 ```
-
-The last address is the app's login page, `/login` on the same origin as the callback; anything else is refused. It
-is the link on the home page, because `/` is a public page in some apps. `/login?logged_out=1` on the same origin is registered with it.
-
-The secret is shown once. Running it again gives the app a new secret and stops the old one, so an app
-registered before this is registered again once and gets its new secret at the same time.
 
 The app also appears on the home page, linked to the login page. With the client ID `kinara`, `menara`, `suaraku`,
 `sigura` or `new-reminder` it gets its own picture and description (`src/components/app-list.tsx`).

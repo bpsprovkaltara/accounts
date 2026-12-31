@@ -7,7 +7,7 @@ const USAGE = `accounts:
   app <client-id> <name> <redirect-uri> <login-page>       add an app, or give it a new secret`
 
 const [command, ...args] = process.argv.slice(2)
-const { db, auth } = server()
+const { db } = server()
 
 if (command === 'admin' && args.length === 1) {
   const found = await db.pegawai.findMany({ where: { nip: args[0], deleted: false } })
@@ -18,7 +18,7 @@ if (command === 'admin' && args.length === 1) {
   console.log(`${namaLengkap} is an admin.`)
 } else if (command === 'app' && args.length === 4) {
   const [clientId, name, redirectUri, logoutUri] = args as [string, string, string, string]
-  const secret = await saveApp(auth, { clientId, name, redirectUris: [redirectUri], logoutUris: [logoutUri] })
+  const secret = await saveApp(db, { clientId, name, redirectUris: [redirectUri], logoutUris: [logoutUri] })
   await audit(db, 'app_saved', { detail: clientId })
   console.log(`Client ID: ${clientId}\nClient secret (shown once): ${secret}`)
 } else {

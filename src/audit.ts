@@ -12,6 +12,9 @@ export type AuditAction =
   | 'admin_removed'
   | 'link_reset'
   | 'app_saved'
+  | 'app_secret'
+  | 'app_on'
+  | 'app_off'
 
 type Entry = { actorId?: string | null; menaraId?: string | null; detail?: string }
 

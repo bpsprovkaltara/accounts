@@ -8,7 +8,7 @@ import { cn } from '@/ui/utils'
 
 const TAB =
   'flex h-10.5 items-center rounded-[9px] px-3 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 lg:h-11.5 ' +
-  'max-lg:bg-primary max-lg:text-white max-lg:aria-[current=page]:bg-white max-lg:aria-[current=page]:text-content-primary lg:hover:bg-primary/10 lg:aria-[current=page]:bg-primary lg:aria-[current=page]:text-white aria-[current=page]:carry-marker'
+  'max-[24rem]:px-1.5 max-[24rem]:text-[0.9375rem] max-lg:bg-primary max-lg:text-white max-lg:aria-[current=page]:bg-white max-lg:aria-[current=page]:text-content-primary lg:hover:bg-primary/10 lg:aria-[current=page]:bg-primary lg:aria-[current=page]:text-white aria-[current=page]:carry-marker'
 
 /** The pages behind the login: the card with the menu hangs on the left, and becomes a blue header on a phone. */
 export function Inside({ title, note, card, menu, below, children }: {
@@ -17,7 +17,7 @@ export function Inside({ title, note, card, menu, below, children }: {
   /** What the card says above and below the menu; not shown on a phone. */
   card: React.ReactNode
   below?: React.ReactNode
-  menu: { to: '/' | '/admin' | '/kejadian' | '/masuk'; text: string }[]
+  menu: { to: '/' | '/admin' | '/aplikasi' | '/kejadian' | '/masuk'; text: string }[]
   children: React.ReactNode
 }) {
   // It swings when you come in, not every time you use the menu.
@@ -70,7 +70,7 @@ export function MyPage({ me, ...page }: {
       {...page}
       card={<p className="head text-[1.6875rem]">{me.nama}</p>}
       below={<SwitchAccount email={me.email} />}
-      menu={me.admin ? [{ to: '/', text: 'Beranda' }, { to: '/admin', text: 'Pegawai' }, { to: '/kejadian', text: 'Kejadian' }] : []}
+      menu={me.admin ? [{ to: '/', text: 'Beranda' }, { to: '/admin', text: 'Pegawai' }, { to: '/aplikasi', text: 'Aplikasi' }, { to: '/kejadian', text: 'Kejadian' }] : []}
     >
       {page.children}
       <div className="mt-6 lg:hidden"><SwitchAccount email={me.email} /></div>
